@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
+import { api } from "./lib/api";
+import { Home } from "./pages/Home";
+import { Chapters } from "./pages/Chapters";
+import { Practice } from "./pages/Practice";
+import { Mock } from "./pages/Mock";
+import { Plans } from "./pages/Plans";
+
+export type Me = { user: { id: string; email: string; name: string | null }; plan: "free" | "paid"; questionsLeftToday: number | null };
+
+export const App = () => {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+
+  useEffect(() => {
+    api<Me>("/api/me")
+      .then(setMe)
+      .catch(() => setMe(null));
+  }, []);
+
+  if (me === undefined) return <p className="p-6">Loading…</p>;
+  if (me === null) return <Home />;
+
+  return (
+    <div className="mx-auto max-w-3xl p-4">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/" className="text-xl font-bold text-indigo-700">∞ JEE Maths</Link>
+        <nav className="flex gap-4 text-sm">
+          <Link to="/">Chapters</Link>
+          <Link to="/mock">Mock test</Link>
+          <Link to="/plans">Plans</Link>
+          <span className="rounded bg-slate-200 px-2 py-0.5">{me.plan === "paid" ? "Paid" : "Free"}</span>
+        </nav>
+      </header>
+      <Routes>
+        <Route path="/" element={<Chapters me={me} />} />
+        <Route path="/practice/:chapter/:level" element={<Practice me={me} onUsed={() => api<Me>("/api/me").then(setMe)} />} />
+        <Route path="/mock" element={<Mock />} />
+        <Route path="/plans" element={<Plans plan={me.plan} />} />
+      </Routes>
+    </div>
+  );
+};

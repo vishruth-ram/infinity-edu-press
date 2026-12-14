@@ -1,0 +1,140 @@
+import type { Env } from "../env";
+import { d1Db } from "../db-d1";
+import type { Db } from "../db";
+import { allQuestions, chaptersOf } from "../bank";
+import { json, readJson } from "./json";
+import { createSession, currentUser, sessionCookie, SESSION_DAYS } from "./session";
+import { googleAuthUrl, googleProfile } from "./google";
+import { createRazorpaySubscription } from "./razorpay";
+import { planFor, applyWebhook } from "../services/billing";
+import { startPractice, answerQuestion, progressFor, isServiceError } from "../services/practice";
+import { startMock, submitMock } from "../services/mock";
+import { unlockedLevels } from "../lib/levels";
+import { questionsLeftToday, istDay } from "../lib/entitlements";
+import type { Question } from "../../shared/types";
+
+const fail = (error: { status: number; error: string }) => json({ error: error.error }, error.status);
+
+const availableLevels = (chapter: string, bank: readonly Question[]): number[] =>
+  [...new Set(bank.filter((q) => q.chapter === chapter).map((q) => q.level))].sort();
+
+export const handleApi = async (request: Request, env: Env, now = new Date(), fetcher: typeof fetch = fetch): Promise<Response> => {
+  const url = new URL(request.url);
+  const db: Db = d1Db(env.DB);
+  const path = url.pathname;
+  const method = request.method;
+
+  // Sign-in
+  if (method === "GET" && path === "/api/auth/google") {
+    const state = crypto.randomUUID();
+    const headers = new Headers({ location: googleAuthUrl(env, state) });
+    headers.append("set-cookie", `oauth_state=${state}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+    return new Response(null, { status: 302, headers });
+  }
+  if (method === "GET" && path === "/api/auth/google/callback") {
+    const state = url.searchParams.get("state");
+    const code = url.searchParams.get("code");
+    const cookie = request.headers.get("cookie") ?? "";
+    if (!code || !state || !cookie.includes(`oauth_state=${state}`)) return json({ error: "bad_state" }, 400);
+    const profile = await googleProfile(env, code, fetcher);
+    if (!profile || !profile.emailVerified) return json({ error: "google_sign_in_failed" }, 400);
+    await db.run("INSERT INTO users (id, email, name) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET name = excluded.name", [
+      crypto.randomUUID(),
+      profile.email,
+      profile.name,
+    ]);
+    const user = await db.first<{ id: string }>("SELECT id FROM users WHERE email = ?", [profile.email]);
+    const sid = await createSession(db, user!.id, now);
+    const headers = new Headers({ location: `${env.APP_URL}/` });
+    headers.append("set-cookie", sessionCookie(sid, SESSION_DAYS * 24 * 60 * 60));
+    headers.append("set-cookie", "oauth_state=; Path=/api/auth; Max-Age=0");
+    return new Response(null, { status: 302, headers });
+  }
+  if (method === "POST" && path === "/api/auth/email") {
+    // Email sign-in needs an email provider chosen first (see the plan). Until then, refuse clearly.
+    return json({ error: "email_sign_in_not_configured" }, 501);
+  }
+  if (method === "POST" && path === "/api/auth/logout") {
+    const headers = new Headers({ "content-type": "application/json" });
+    headers.append("set-cookie", sessionCookie("", 0));
+    return new Response(JSON.stringify({ ok: true }), { headers });
+  }
+
+  // Razorpay webhook: no session, verified by signature instead.
+  if (method === "POST" && path === "/api/billing/webhook") {
+    const raw = await request.text();
+    const result = await applyWebhook(db, raw, request.headers.get("x-razorpay-signature"), env.RAZORPAY_WEBHOOK_SECRET);
+    return json({ ok: result.status === 200 }, result.status);
+  }
+
+  // Everything below needs a signed-in student.
+  if (path === "/api/ai/chat") return json({ error: "coming_soon" }, 503);
+
+  if (!path.startsWith("/api/")) return json({ error: "not_found" }, 404);
+  const user = await currentUser(db, request, now);
+  if (!user) return json({ error: "sign_in_required" }, 401);
+  const plan = await planFor(db, user.id, now);
+  const today = istDay(now);
+
+  if (method === "GET" && path === "/api/me") {
+    const usage = await db.first<{ questions_served: number }>("SELECT questions_served FROM daily_usage WHERE user_id = ? AND day = ?", [user.id, today]);
+    const left = questionsLeftToday(plan, usage?.questions_served ?? 0);
+    return json({ user, plan, questionsLeftToday: Number.isFinite(left) ? left : null });
+  }
+
+  if (method === "GET" && path === "/api/chapters") {
+    const progress = await progressFor(db, user.id);
+    const chapters = chaptersOf(allQuestions).map((chapter) => {
+      const levelStats = progress.find((p) => p.chapter === chapter)?.levels ?? {};
+      return { chapter, levels: availableLevels(chapter, allQuestions), unlockedLevels: unlockedLevels(levelStats) };
+    });
+    return json({ chapters });
+  }
+
+  if (method === "GET" && path === "/api/progress") return json({ chapters: await progressFor(db, user.id) });
+
+  if (method === "POST" && path === "/api/practice/start") {
+    const body = await readJson<{ chapter: string; level: number; count: number }>(request);
+    if (!body || typeof body.chapter !== "string" || typeof body.level !== "number" || typeof body.count !== "number") {
+      return json({ error: "bad_request" }, 400);
+    }
+    const progress = await progressFor(db, user.id);
+    const unlocked = unlockedLevels(progress.find((p) => p.chapter === body.chapter)?.levels ?? {});
+    if (body.level > unlocked) return json({ error: "level_locked" }, 403);
+    const result = await startPractice(db, allQuestions, user.id, plan, body, today, Math.random, undefined, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "POST" && path === "/api/attempts/answer") {
+    const body = await readJson<{ attemptId: string; questionId: string; selected: string | null }>(request);
+    if (!body) return json({ error: "bad_request" }, 400);
+    const result = await answerQuestion(db, allQuestions, user.id, body);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "POST" && path === "/api/mock/start") {
+    const result = await startMock(db, allQuestions, user.id, plan, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "POST" && path === "/api/mock/submit") {
+    const body = await readJson<{ attemptId: string }>(request);
+    if (!body) return json({ error: "bad_request" }, 400);
+    const result = await submitMock(db, allQuestions, user.id, body.attemptId, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "POST" && path === "/api/billing/subscribe") {
+    if (plan === "paid") return json({ error: "already_subscribed" }, 409);
+    const created = await createRazorpaySubscription(env, user.id, fetcher);
+    if (!created) return json({ error: "payment_unavailable" }, 502);
+    await db.run(
+      `INSERT INTO subscriptions (user_id, razorpay_subscription_id, status) VALUES (?, ?, 'created')
+       ON CONFLICT (user_id) DO UPDATE SET razorpay_subscription_id = excluded.razorpay_subscription_id, status = 'created'`,
+      [user.id, created.id],
+    );
+    return json({ checkoutUrl: created.shortUrl });
+  }
+
+  return json({ error: "not_found" }, 404);
+};

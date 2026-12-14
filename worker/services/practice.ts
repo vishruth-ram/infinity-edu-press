@@ -1,0 +1,103 @@
+import type { Question, PublicQuestion, Plan } from "../../shared/types";
+import { canAccessLevel, questionsLeftToday, MAX_QUESTIONS_PER_SESSION } from "../lib/entitlements";
+import { sampleRandom, type Rng } from "../lib/sample";
+import type { Db } from "../db";
+
+export type ServiceError = { status: number; error: string };
+export const isServiceError = (value: unknown): value is ServiceError =>
+  typeof value === "object" && value !== null && "status" in value && "error" in value;
+
+const toPublic = ({ answer: _answer, solution: _solution, ...rest }: Question): PublicQuestion => rest;
+
+export type StartInput = { chapter: string; level: number; count: number };
+
+// Starts a practice session: checks the plan's daily limit, draws random questions,
+// and records the usage. Answers and solutions are never sent here.
+export const startPractice = async (
+  db: Db,
+  bank: readonly Question[],
+  userId: string,
+  plan: Plan,
+  input: StartInput,
+  today: string,
+  rng: Rng = Math.random,
+  newId: () => string = () => crypto.randomUUID(),
+  now: Date = new Date(),
+): Promise<{ attemptId: string; questions: PublicQuestion[] } | ServiceError> => {
+  if (!canAccessLevel(plan, input.level)) return { status: 403, error: "level_requires_paid" };
+
+  const pool = bank.filter((q) => q.chapter === input.chapter && q.level === input.level);
+  if (pool.length === 0) return { status: 404, error: "no_questions" };
+
+  const usage = await db.first<{ questions_served: number }>(
+    "SELECT questions_served FROM daily_usage WHERE user_id = ? AND day = ?",
+    [userId, today],
+  );
+  const left = questionsLeftToday(plan, usage?.questions_served ?? 0);
+  if (left <= 0) return { status: 403, error: "daily_limit_reached" };
+
+  const requested = Math.min(input.count, MAX_QUESTIONS_PER_SESSION, left);
+  const picked = sampleRandom(pool, requested, rng);
+  const attemptId = newId();
+
+  await db.run(
+    "INSERT INTO attempts (id, user_id, kind, chapter, level, started_at) VALUES (?, ?, 'practice', ?, ?, ?)",
+    [attemptId, userId, input.chapter, input.level, now.toISOString()],
+  );
+  await db.run(
+    `INSERT INTO daily_usage (user_id, day, questions_served) VALUES (?, ?, ?)
+     ON CONFLICT (user_id, day) DO UPDATE SET questions_served = questions_served + excluded.questions_served`,
+    [userId, today, picked.length],
+  );
+
+  return { attemptId, questions: picked.map(toPublic) };
+};
+
+export type AnswerResult = "correct" | "wrong" | "unanswered";
+
+// Records one answer and reveals the solution. An attempt can only be answered by its owner.
+export const answerQuestion = async (
+  db: Db,
+  bank: readonly Question[],
+  userId: string,
+  input: { attemptId: string; questionId: string; selected: string | null },
+): Promise<{ result: AnswerResult; answer: string; solution: string } | ServiceError> => {
+  const attempt = await db.first<{ user_id: string }>("SELECT user_id FROM attempts WHERE id = ?", [input.attemptId]);
+  if (!attempt || attempt.user_id !== userId) return { status: 404, error: "attempt_not_found" };
+
+  const question = bank.find((q) => q.id === input.questionId);
+  if (!question) return { status: 404, error: "question_not_found" };
+
+  const result: AnswerResult =
+    input.selected === null ? "unanswered" : input.selected === question.answer ? "correct" : "wrong";
+
+  await db.run(
+    `INSERT INTO attempt_answers (attempt_id, question_id, selected, result) VALUES (?, ?, ?, ?)
+     ON CONFLICT (attempt_id, question_id) DO UPDATE SET selected = excluded.selected, result = excluded.result`,
+    [input.attemptId, input.questionId, input.selected, result],
+  );
+
+  return { result, answer: question.answer, solution: question.solution };
+};
+
+export type ChapterProgress = { chapter: string; levels: Record<number, { correct: number; total: number }> };
+
+// Accuracy per chapter and level, from practice answers only.
+export const progressFor = async (db: Db, userId: string): Promise<ChapterProgress[]> => {
+  const rows = await db.all<{ chapter: string; level: number; correct: number; total: number }>(
+    `SELECT a.chapter AS chapter, a.level AS level,
+            SUM(CASE WHEN aa.result = 'correct' THEN 1 ELSE 0 END) AS correct,
+            COUNT(*) AS total
+     FROM attempt_answers aa JOIN attempts a ON a.id = aa.attempt_id
+     WHERE a.user_id = ? AND a.kind = 'practice' AND aa.result IS NOT NULL
+     GROUP BY a.chapter, a.level`,
+    [userId],
+  );
+  const byChapter = new Map<string, ChapterProgress>();
+  for (const row of rows) {
+    const entry = byChapter.get(row.chapter) ?? { chapter: row.chapter, levels: {} };
+    entry.levels[row.level] = { correct: Number(row.correct), total: Number(row.total) };
+    byChapter.set(row.chapter, entry);
+  }
+  return [...byChapter.values()];
+};

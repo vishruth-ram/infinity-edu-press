@@ -1,0 +1,6 @@
+node_modules
+.cloudflare
+dist
+.dev.vars
+.wrangler
+data/source

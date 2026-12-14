@@ -1,0 +1,6 @@
+[
+  {"id":"SAMPLE-001","volume":"Sample","chapter":"Differentiation","text":"If $f(x)=x^2$, find $f'(2)$.","options":["2","4","6","8"],"answer":"4","solution":"$f'(x)=2x$, so $f'(2)=4$.","flags":["placeholder"]},
+  {"id":"SAMPLE-002","volume":"Sample","chapter":"Differentiation","text":"The derivative of $\\sin x$ is","options":["$\\cos x$","$-\\cos x$","$\\tan x$","$-\\sin x$"],"answer":"$\\cos x$","solution":"Standard result: $\\frac{d}{dx}\\sin x=\\cos x$.","flags":["placeholder"]},
+  {"id":"SAMPLE-003","volume":"Sample","chapter":"Quadratic Equations","text":"The roots of $x^2-5x+6=0$ are","options":["2 and 3","1 and 6","-2 and -3","2 and -3"],"answer":"2 and 3","solution":"$x^2-5x+6=(x-2)(x-3)$.","flags":["placeholder"]},
+  {"id":"SAMPLE-004","volume":"Sample","chapter":"Quadratic Equations","text":"The sum of the roots of $2x^2-8x+1=0$ is","options":["4","-4","8","2"],"answer":"4","solution":"For $ax^2+bx+c=0$ the sum is $-b/a=8/2=4$.","flags":["placeholder"]}
+]

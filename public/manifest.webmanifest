@@ -1,0 +1,10 @@
+{
+  "name": "Infinity Edu Press: JEE Maths",
+  "short_name": "JEE Maths",
+  "description": "Practise JEE-level maths by chapter, levels and mock tests.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
