@@ -5,6 +5,8 @@ import { allQuestions, chaptersOf } from "../bank";
 import { json, readJson } from "./json";
 import { createSession, currentUser, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
+
+const googleConfig = (env: Env) => ({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET });
 import { createRazorpaySubscription } from "./razorpay";
 import { planFor, applyWebhook } from "../services/billing";
 import { startPractice, answerQuestion, progressFor, isServiceError } from "../services/practice";
@@ -27,7 +29,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   // Sign-in
   if (method === "GET" && path === "/api/auth/google") {
     const state = crypto.randomUUID();
-    const headers = new Headers({ location: googleAuthUrl(env, state) });
+    const headers = new Headers({ location: googleAuthUrl(googleConfig(env), url.origin, state) });
     headers.append("set-cookie", `oauth_state=${state}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
     return new Response(null, { status: 302, headers });
   }
@@ -36,7 +38,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     const code = url.searchParams.get("code");
     const cookie = request.headers.get("cookie") ?? "";
     if (!code || !state || !cookie.includes(`oauth_state=${state}`)) return json({ error: "bad_state" }, 400);
-    const profile = await googleProfile(env, code, fetcher);
+    const profile = await googleProfile(googleConfig(env), url.origin, code, fetcher);
     if (!profile || !profile.emailVerified) return json({ error: "google_sign_in_failed" }, 400);
     await db.run("INSERT INTO users (id, email, name) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET name = excluded.name", [
       crypto.randomUUID(),
@@ -45,7 +47,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     ]);
     const user = await db.first<{ id: string }>("SELECT id FROM users WHERE email = ?", [profile.email]);
     const sid = await createSession(db, user!.id, now);
-    const headers = new Headers({ location: `${env.APP_URL}/` });
+    const headers = new Headers({ location: `${url.origin}/` });
     headers.append("set-cookie", sessionCookie(sid, SESSION_DAYS * 24 * 60 * 60));
     headers.append("set-cookie", "oauth_state=; Path=/api/auth; Max-Age=0");
     return new Response(null, { status: 302, headers });

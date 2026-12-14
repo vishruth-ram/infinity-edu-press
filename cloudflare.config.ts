@@ -13,7 +13,6 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ name: "infinity-edu-press-db" }),
-      APP_URL: bindings.text("http://localhost:8787"),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       RAZORPAY_KEY_ID: bindings.secret(),
