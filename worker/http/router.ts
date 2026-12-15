@@ -20,6 +20,10 @@ const fail = (error: { status: number; error: string }) => json({ error: error.e
 const availableLevels = (chapter: string, bank: readonly Question[]): number[] =>
   [...new Set(bank.filter((q) => q.chapter === chapter).map((q) => q.level))].sort();
 
+// Only same-site paths may be used after sign-in, so the login cannot send people elsewhere.
+const safeNext = (value: string | null): string | null =>
+  value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : null;
+
 export const handleApi = async (request: Request, env: Env, now = new Date(), fetcher: typeof fetch = fetch): Promise<Response> => {
   const url = new URL(request.url);
   const db: Db = d1Db(env.DB);
@@ -30,6 +34,8 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   if (method === "GET" && path === "/api/auth/google") {
     const state = crypto.randomUUID();
     const headers = new Headers({ location: googleAuthUrl(googleConfig(env), url.origin, state) });
+    const next = safeNext(url.searchParams.get("next"));
+    if (next) headers.append("set-cookie", `return_to=${encodeURIComponent(next)}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
     headers.append("set-cookie", `oauth_state=${state}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
     return new Response(null, { status: 302, headers });
   }
@@ -46,7 +52,9 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     ]);
     const user = await db.first<{ id: string }>("SELECT id FROM users WHERE email = ?", [profile.email]);
     const sid = await createSession(db, user!.id, now);
-    const headers = new Headers({ location: `${url.origin}/` });
+    const next = safeNext(readCookie(request, "return_to"));
+    const headers = new Headers({ location: `${url.origin}${next ?? "/"}` });
+    headers.append("set-cookie", "return_to=; Path=/api/auth; Max-Age=0");
     headers.append("set-cookie", sessionCookie(sid, SESSION_DAYS * 24 * 60 * 60));
     headers.append("set-cookie", "oauth_state=; Path=/api/auth; Max-Age=0");
     return new Response(null, { status: 302, headers });
@@ -111,6 +119,25 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     if (!body) return json({ error: "bad_request" }, 400);
     const result = await answerQuestion(db, allQuestions, user.id, body);
     return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  // Apps (ChatGPT, Claude, ...) the student has connected to read their results.
+  if (method === "GET" && path === "/api/connections") {
+    const grants = await env.OAUTH_PROVIDER.listUserGrants(user.id, { limit: 50 });
+    const items = await Promise.all(
+      grants.items.map(async (grant) => ({
+        id: grant.id,
+        name: (await env.OAUTH_PROVIDER.lookupClient(grant.clientId))?.clientName ?? "Connected app",
+        createdAt: grant.createdAt,
+      })),
+    );
+    return json({ mcpUrl: `${url.origin}/mcp`, connections: items });
+  }
+  if (method === "POST" && path === "/api/connections/revoke") {
+    const body = await readJson<{ id: string }>(request);
+    if (!body || typeof body.id !== "string") return json({ error: "bad_request" }, 400);
+    await env.OAUTH_PROVIDER.revokeGrant(body.id, user.id);
+    return json({ ok: true });
   }
 
   if (method === "POST" && path === "/api/mock/start") {

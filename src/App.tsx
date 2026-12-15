@@ -6,6 +6,7 @@ import { Chapters } from "./pages/Chapters";
 import { Practice } from "./pages/Practice";
 import { Mock } from "./pages/Mock";
 import { Plans } from "./pages/Plans";
+import { Connect } from "./pages/Connect";
 
 export type Me = { user: { id: string; email: string; name: string | null }; plan: "free" | "paid"; questionsLeftToday: number | null };
 
@@ -29,6 +30,7 @@ export const App = () => {
           <Link to="/">Chapters</Link>
           <Link to="/mock">Mock test</Link>
           <Link to="/plans">Plans</Link>
+          <Link to="/connect">AI apps</Link>
           <span className="rounded bg-slate-200 px-2 py-0.5">{me.plan === "paid" ? "Paid" : "Free"}</span>
         </nav>
       </header>
@@ -36,6 +38,7 @@ export const App = () => {
         <Route path="/" element={<Chapters me={me} />} />
         <Route path="/practice/:chapter/:level" element={<Practice me={me} onUsed={() => api<Me>("/api/me").then(setMe)} />} />
         <Route path="/mock" element={<Mock />} />
+        <Route path="/connect" element={<Connect />} />
         <Route path="/plans" element={<Plans plan={me.plan} />} />
       </Routes>
     </div>

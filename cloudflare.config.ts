@@ -8,10 +8,11 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     assets: {
       notFoundHandling: "single-page-application",
-      runWorkerFirst: ["/api/*"],
+      runWorkerFirst: ["/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/*"],
     },
     env: {
       ASSETS: bindings.assets(),
+      OAUTH_KV: bindings.kv(),
       DB: bindings.d1({ name: "infinity-edu-press-db" }),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
