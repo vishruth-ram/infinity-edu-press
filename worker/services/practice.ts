@@ -44,6 +44,9 @@ export const startPractice = async (
     "INSERT INTO attempts (id, user_id, kind, chapter, level, started_at) VALUES (?, ?, 'practice', ?, ?, ?)",
     [attemptId, userId, input.chapter, input.level, now.toISOString()],
   );
+  for (const question of picked) {
+    await db.run("INSERT INTO attempt_answers (attempt_id, question_id) VALUES (?, ?)", [attemptId, question.id]);
+  }
   await db.run(
     `INSERT INTO daily_usage (user_id, day, questions_served) VALUES (?, ?, ?)
      ON CONFLICT (user_id, day) DO UPDATE SET questions_served = questions_served + excluded.questions_served`,
@@ -54,16 +57,31 @@ export const startPractice = async (
 };
 
 export type AnswerResult = "correct" | "wrong" | "unanswered";
+export type AnswerOutcome =
+  | { result: AnswerResult; answer: string; solution: string }
+  | { recorded: true };
 
-// Records one answer and reveals the solution. An attempt can only be answered by its owner.
+// Records one answer. Only questions served in this attempt can be answered, and only by the owner.
+// Practice answers lock after the first try and reveal the solution. Mock answers stay hidden and
+// can change until the mock is submitted.
 export const answerQuestion = async (
   db: Db,
   bank: readonly Question[],
   userId: string,
   input: { attemptId: string; questionId: string; selected: string | null },
-): Promise<{ result: AnswerResult; answer: string; solution: string } | ServiceError> => {
-  const attempt = await db.first<{ user_id: string }>("SELECT user_id FROM attempts WHERE id = ?", [input.attemptId]);
+): Promise<AnswerOutcome | ServiceError> => {
+  const attempt = await db.first<{ user_id: string; kind: string; submitted_at: string | null }>(
+    "SELECT user_id, kind, submitted_at FROM attempts WHERE id = ?",
+    [input.attemptId],
+  );
   if (!attempt || attempt.user_id !== userId) return { status: 404, error: "attempt_not_found" };
+  if (attempt.submitted_at) return { status: 409, error: "attempt_finished" };
+
+  const served = await db.first<{ result: string | null }>(
+    "SELECT result FROM attempt_answers WHERE attempt_id = ? AND question_id = ?",
+    [input.attemptId, input.questionId],
+  );
+  if (!served) return { status: 404, error: "question_not_in_attempt" };
 
   const question = bank.find((q) => q.id === input.questionId);
   if (!question) return { status: 404, error: "question_not_found" };
@@ -71,12 +89,22 @@ export const answerQuestion = async (
   const result: AnswerResult =
     input.selected === null ? "unanswered" : input.selected === question.answer ? "correct" : "wrong";
 
-  await db.run(
-    `INSERT INTO attempt_answers (attempt_id, question_id, selected, result) VALUES (?, ?, ?, ?)
-     ON CONFLICT (attempt_id, question_id) DO UPDATE SET selected = excluded.selected, result = excluded.result`,
-    [input.attemptId, input.questionId, input.selected, result],
-  );
+  if (attempt.kind === "mock") {
+    await db.run("UPDATE attempt_answers SET selected = ? WHERE attempt_id = ? AND question_id = ?", [
+      input.selected,
+      input.attemptId,
+      input.questionId,
+    ]);
+    return { recorded: true };
+  }
 
+  if (served.result !== null) return { status: 409, error: "already_answered" };
+  await db.run("UPDATE attempt_answers SET selected = ?, result = ? WHERE attempt_id = ? AND question_id = ?", [
+    input.selected,
+    result,
+    input.attemptId,
+    input.questionId,
+  ]);
   return { result, answer: question.answer, solution: question.solution };
 };
 

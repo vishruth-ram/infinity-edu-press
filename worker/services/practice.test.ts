@@ -106,6 +106,39 @@ describe("answerQuestion", () => {
   });
 });
 
+describe("answerQuestion integrity", () => {
+  const setup = async () => {
+    const { db } = createTestDb();
+    const bank = makeBank(5);
+    await seedUser(db);
+    const started = await startPractice(db, bank, "u1", "free", { chapter: "Algebra", level: 1, count: 2 }, TODAY, noRandom, newId);
+    if (isServiceError(started)) throw new Error(started.error);
+    return { db, bank, started };
+  };
+
+  it("rejects a question that was not served in this attempt", async () => {
+    const { db, bank, started } = await setup();
+    const served = new Set(started.questions.map((q) => q.id));
+    const other = bank.find((q) => q.level === 1 && !served.has(q.id))!;
+    const result = await answerQuestion(db, bank, "u1", { attemptId: started.attemptId, questionId: other.id, selected: "a" });
+    expect(result).toEqual({ status: 404, error: "question_not_in_attempt" });
+  });
+
+  it("locks a practice answer after the first try", async () => {
+    const { db, bank, started } = await setup();
+    const input = { attemptId: started.attemptId, questionId: started.questions[0].id };
+    await answerQuestion(db, bank, "u1", { ...input, selected: "b" });
+    const again = await answerQuestion(db, bank, "u1", { ...input, selected: "a" });
+    expect(again).toEqual({ status: 409, error: "already_answered" });
+    expect(await progressFor(db, "u1")).toEqual([{ chapter: "Algebra", levels: { 1: { correct: 0, total: 1 } } }]);
+  });
+
+  it("does not count questions that were served but never answered", async () => {
+    const { db } = await setup();
+    expect(await progressFor(db, "u1")).toEqual([]);
+  });
+});
+
 describe("progressFor", () => {
   it("reports correct and total per chapter and level", async () => {
     const { db } = createTestDb();

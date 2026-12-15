@@ -57,4 +57,25 @@ describe("mocks", () => {
     if (isServiceError(started)) throw new Error(started.error);
     expect(started.durationMinutes).toBe(started.questions.length * 3);
   });
+
+  it("hides answers during a mock and locks it after submit", async () => {
+    const started = await startMock(db, bank, "u1", "paid", NOW, () => 0.3, newId);
+    if (isServiceError(started)) throw new Error(started.error);
+    const input = { attemptId: started.attemptId, questionId: started.questions[0].id };
+
+    const during = await answerQuestion(db, bank, "u1", { ...input, selected: "b" });
+    expect(during).toEqual({ recorded: true });
+    const changed = await answerQuestion(db, bank, "u1", { ...input, selected: "a" });
+    expect(changed).toEqual({ recorded: true });
+
+    await submitMock(db, bank, "u1", started.attemptId, NOW);
+    expect(await answerQuestion(db, bank, "u1", { ...input, selected: "b" })).toEqual({
+      status: 409,
+      error: "attempt_finished",
+    });
+    expect(await submitMock(db, bank, "u1", started.attemptId, NOW)).toEqual({
+      status: 409,
+      error: "attempt_finished",
+    });
+  });
 });

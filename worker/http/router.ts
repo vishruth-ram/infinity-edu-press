@@ -3,7 +3,7 @@ import { d1Db } from "../db-d1";
 import type { Db } from "../db";
 import { allQuestions, chaptersOf } from "../bank";
 import { json, readJson } from "./json";
-import { createSession, currentUser, sessionCookie, SESSION_DAYS } from "./session";
+import { createSession, currentUser, readCookie, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
 
 const googleConfig = (env: Env) => ({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET });
@@ -36,8 +36,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   if (method === "GET" && path === "/api/auth/google/callback") {
     const state = url.searchParams.get("state");
     const code = url.searchParams.get("code");
-    const cookie = request.headers.get("cookie") ?? "";
-    if (!code || !state || !cookie.includes(`oauth_state=${state}`)) return json({ error: "bad_state" }, 400);
+    if (!code || !state || readCookie(request, "oauth_state") !== state) return json({ error: "bad_state" }, 400);
     const profile = await googleProfile(googleConfig(env), url.origin, code, fetcher);
     if (!profile || !profile.emailVerified) return json({ error: "google_sign_in_failed" }, 400);
     await db.run("INSERT INTO users (id, email, name) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET name = excluded.name", [

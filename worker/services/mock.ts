@@ -54,13 +54,14 @@ export const submitMock = async (
   attemptId: string,
   now: Date,
 ): Promise<{ score: number; review: { questionId: string; result: AnswerResult }[] } | ServiceError> => {
-  const attempt = await db.first<{ user_id: string; kind: string }>(
-    "SELECT user_id, kind FROM attempts WHERE id = ?",
+  const attempt = await db.first<{ user_id: string; kind: string; submitted_at: string | null }>(
+    "SELECT user_id, kind, submitted_at FROM attempts WHERE id = ?",
     [attemptId],
   );
   if (!attempt || attempt.user_id !== userId || attempt.kind !== "mock") {
     return { status: 404, error: "attempt_not_found" };
   }
+  if (attempt.submitted_at) return { status: 409, error: "attempt_finished" };
 
   const served = await db.all<{ question_id: string; selected: string | null }>(
     "SELECT question_id, selected FROM attempt_answers WHERE attempt_id = ?",
