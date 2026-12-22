@@ -31,7 +31,7 @@ export type ChapterLevels = { chapter: string; levels: number[] };
 
 export const chapterLevels = async (db: Db): Promise<ChapterLevels[]> => {
   const rows = await db.all<{ chapter: string; level: number }>(
-    "SELECT DISTINCT chapter, level FROM bank_questions WHERE active = 1 ORDER BY chapter, level",
+    "SELECT chapter, level FROM bank_levels ORDER BY chapter, level",
   );
   const chapters = new Map<string, number[]>();
   for (const row of rows) chapters.set(row.chapter, [...(chapters.get(row.chapter) ?? []), row.level]);

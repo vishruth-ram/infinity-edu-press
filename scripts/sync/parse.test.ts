@@ -86,7 +86,52 @@ describe("parseDocx", () => {
     expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ type: "multiple", answer: "A,C" });
   });
 
+  it("gives every question of a shared paragraph the paragraph, and keeps it out of other options", () => {
+    const bytes = makeDocx(
+      para("Level 1", "Heading3") +
+        type() + para("Q1. First") + options +
+        para("Paragraph for Questions 2 to 3") +
+        para("A triangle has sides 3, 4, 5.") +
+        type("Numerical") + para("Q2. Question: Its area?") +
+        type("Numerical") + para("Q3. Its perimeter?") +
+        type() + para("Q4. Unrelated") + options +
+        key(["1", "A"], ["2", "6"], ["3", "12"], ["4", "B"]),
+    );
+    const [first, second, third, fourth] = parseDocx(bytes, "Algebra").questions;
+    expect(first.options).toEqual(["one", "two", "three", "four"]);
+    expect(second.text).toBe("A triangle has sides 3, 4, 5.\nIts area?");
+    expect(third.text).toBe("A triangle has sides 3, 4, 5.\nIts perimeter?");
+    expect(fourth.text).toBe("Unrelated");
+  });
+
+  it("uses the paragraph as the question when the numbered line is empty", () => {
+    const bytes = makeDocx(
+      para("Level 1", "Heading3") + para("Paragraph for Question 1") + para("Find k.") + type("Numerical") + para("Q1.") + key(["1", "5"]),
+    );
+    expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ text: "Find k.", answer: "5" });
+  });
+
+  it("skips a question with a shared paragraph whose range cannot be read", () => {
+    const bytes = single({ stem: para("Q1. Why?") });
+    const broken = makeDocx(
+      para("Level 1", "Heading3") + para("Paragraph for the next two") + para("Context") + type() + para("Q1. Why?") + options + key(["1", "A"]),
+    );
+    expect(parseDocx(bytes, "Algebra").questions).toHaveLength(1);
+    expect(reason(broken)).toBe("unreadable paragraph");
+  });
+
+  it("keeps a non-breaking hyphen, so a minus is not lost", () => {
+    const bytes = single({ stem: para(run("Q1. x = ") + "<w:r><w:noBreakHyphen/></w:r>" + run("5")) });
+    expect(parseDocx(bytes, "Algebra").questions[0].text).toBe("x = -5");
+  });
+
+  it("reads matching questions as their own type", () => {
+    expect(parseDocx(single({ type: "Matching" }), "Algebra").questions[0].type).toBe("matching");
+  });
+
   it.each([
+    ["no question text", single({ stem: para("Q1.") })],
+    ["broken equation", single({ stem: para(run("Q1. ") + math("x∖end{cases}")) })],
     ["answer mismatch", single({ solution: solution(1, "B") })],
     ["no answer", single({ key: "", solution: para("Q1. Because.") })],
     ["bad options", single({ options: para("(A) one\t(B) two") })],

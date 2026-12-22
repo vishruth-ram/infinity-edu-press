@@ -4,7 +4,7 @@ import { scoreAnswers, type AnswerResult } from "../lib/scoring";
 import { sampleRandom, type Rng } from "../lib/sample";
 import type { Db } from "../db";
 import { gradeAnswer } from "../lib/grade";
-import type { ServiceError } from "./practice";
+import { recordServed, type ServiceError } from "./practice";
 
 export const MOCK_QUESTION_COUNT = 30;
 export const MOCK_MINUTES_PER_QUESTION = 3;
@@ -36,9 +36,7 @@ export const startMock = async (
     userId,
     now.toISOString(),
   ]);
-  for (const question of picked) {
-    await db.run("INSERT INTO attempt_answers (attempt_id, question_id) VALUES (?, ?)", [attemptId, question.id]);
-  }
+  await recordServed(db, attemptId, picked);
   await db.run(
     `INSERT INTO mock_usage (user_id, month, mocks_started) VALUES (?, ?, 1)
      ON CONFLICT (user_id, month) DO UPDATE SET mocks_started = mocks_started + 1`,

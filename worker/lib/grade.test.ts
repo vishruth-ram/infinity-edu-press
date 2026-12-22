@@ -24,6 +24,10 @@ describe("gradeAnswer", () => {
     expect(gradeAnswer(numerical, "abc")).toBe("wrong");
   });
 
+  it("accepts the typographic minus sign", () => {
+    expect(gradeAnswer({ type: "numerical", answer: "-3" }, "−3")).toBe("correct");
+  });
+
   it("treats nothing as unanswered", () => {
     expect(gradeAnswer(single, null)).toBe("unanswered");
     expect(gradeAnswer(numerical, "  ")).toBe("unanswered");

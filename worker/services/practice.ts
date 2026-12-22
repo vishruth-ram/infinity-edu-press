@@ -11,6 +11,17 @@ export const isServiceError = (value: unknown): value is ServiceError =>
 
 const toPublic = ({ answer: _answer, solution: _solution, ...rest }: Question): PublicQuestion => rest;
 
+// One statement per 45 questions: the free plan allows only 50 queries in a request.
+export const recordServed = async (db: Db, attemptId: string, questions: readonly { id: string }[]) => {
+  for (let i = 0; i < questions.length; i += 45) {
+    const group = questions.slice(i, i + 45);
+    await db.run(
+      `INSERT INTO attempt_answers (attempt_id, question_id) VALUES ${group.map(() => "(?, ?)").join(", ")}`,
+      group.flatMap((q) => [attemptId, q.id]),
+    );
+  }
+};
+
 export type StartInput = { chapter: string; level: number; count: number };
 
 // Starts a practice session: checks the plan's daily limit, draws random questions,
@@ -46,9 +57,7 @@ export const startPractice = async (
     "INSERT INTO attempts (id, user_id, kind, chapter, level, started_at) VALUES (?, ?, 'practice', ?, ?, ?)",
     [attemptId, userId, input.chapter, input.level, now.toISOString()],
   );
-  for (const question of picked) {
-    await db.run("INSERT INTO attempt_answers (attempt_id, question_id) VALUES (?, ?)", [attemptId, question.id]);
-  }
+  await recordServed(db, attemptId, picked);
   await db.run(
     `INSERT INTO daily_usage (user_id, day, questions_served) VALUES (?, ?, ?)
      ON CONFLICT (user_id, day) DO UPDATE SET questions_served = questions_served + excluded.questions_served`,

@@ -2,7 +2,7 @@ import { Maths } from "../lib/maths";
 
 export type PublicQuestion = {
   id: string;
-  type: "single" | "multiple" | "numerical";
+  type: "single" | "multiple" | "numerical" | "matching";
   text: string;
   options: string[] | null;
 };
@@ -22,7 +22,8 @@ export const AnswerInput = ({ question, value, onChange, disabled }: Props) => {
     return (
       <input
         type="text"
-        inputMode="decimal"
+        inputMode="text" // the number keypad on phones has no minus key
+        autoComplete="off"
         value={value ?? ""}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value.trim() === "" ? null : e.target.value)}

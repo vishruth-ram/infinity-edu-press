@@ -33,6 +33,7 @@ const readLine = (paragraph: XmlNode, equations: Equation[]): Line => {
   };
   const addMath = (latex: string, display: boolean) => {
     if (latex.includes("\\$")) problem ??= "literal dollar";
+    if (/∖(end|begin)/.test(latex)) problem ??= "broken equation";
     if (!pending) pending = { latex, display };
     else pending.latex += /\\[a-zA-Z]+$/.test(pending.latex) && /^[a-zA-Z]/.test(latex) ? ` ${latex}` : latex;
   };
@@ -57,6 +58,7 @@ const readLine = (paragraph: XmlNode, equations: Equation[]): Line => {
           else addText(value);
         } else if (kind === "w:tab") addText("\t");
         else if (kind === "w:br") addText("\n");
+        else if (kind === "w:noBreakHyphen") addText("-");
         else if (kind === "w:sym") problem ??= "unsupported symbol";
         else if (["w:drawing", "w:pict", "w:object", "mc:AlternateContent"].includes(kind)) problem ??= "has a picture";
       }
@@ -97,15 +99,20 @@ const readBlocks = (bytes: Uint8Array, equations: Equation[]): Block[] => {
   });
 };
 
-type Draft = { n: number; level: number | null; typeName: string; lines: Line[] };
+type Draft = { n: number; level: number | null; typeName: string; context: Line[]; lines: Line[] };
+// A paragraph shared by questions "from" to "to".
+type Passage = { from: number; to: number; lines: Line[] };
 
 const TYPE_LINE = /\|\s*((?:single|numerical|integer|one or more|multiple|matching|matrix|paragraph|comprehension)[^|]*)$/i;
 const QUESTION_START = /^Q\.?\s*(\d+)\s*[.):]\s*/;
 const ANSWER_LINE = /^Answer\s*:\s*(.+)$/i;
+const PASSAGE_START = /^Paragraph for\b/i;
+const PASSAGE_RANGE = /^Paragraph for Questions?\s+(?:Nos?\.?\s*)?(\d+)(?:\s*(?:to|and|&|–|-)\s*(\d+))?\s*[:.]?\s*/i;
 
 const typeOf = (name: string): Question["type"] => {
   if (/numerical|integer/i.test(name)) return "numerical";
-  return /more|multiple/i.test(name) ? "multiple" : "single";
+  if (/more|multiple/i.test(name)) return "multiple";
+  return /match|matrix/i.test(name) ? "matching" : "single";
 };
 
 // Splits "stem (A) .. (B) .. (C) .. (D) .." at the last set of markers, so that lists
@@ -138,7 +145,7 @@ const normalizeAnswer = (raw: string, type: Question["type"]): string | null => 
   const letters = bare.replace(/and|[()\s,&{}\\]/g, "");
   if (!/^[A-D]+$/.test(letters)) return null;
   const unique = [...new Set(letters)].sort();
-  if (type === "single" && unique.length !== 1) return null;
+  if (type !== "multiple" && unique.length !== 1) return null;
   return unique.join(",");
 };
 
@@ -159,6 +166,9 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
   let preamble: Line[] = [];
   let current: Draft | null = null;
   let solution: Line[] | null = null;
+  const passages: Passage[] = [];
+  let passage: Passage | null = null; // the shared paragraph being read
+  let lostPassage = false; // a shared paragraph whose questions are unknown
 
   for (const block of readBlocks(bytes, equations)) {
     if ("rows" in block) {
@@ -177,7 +187,7 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
         problem: row.find((cell) => cell.problem)?.problem,
       }));
       if (section === "solutions") solution?.push(...lines);
-      else (current ? current.lines : preamble).push(...lines);
+      else (passage ? passage.lines : current ? current.lines : preamble).push(...lines);
       continue;
     }
 
@@ -198,15 +208,31 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
       const start = line.text.match(QUESTION_START);
       if (levelMatch || isHeading || typeMatch) {
         if (levelMatch) level = Number(levelMatch[1]);
+        if (levelMatch || isHeading) lostPassage = false;
         if (typeMatch) typeName = typeMatch[1];
         current = null;
+        passage = null;
         preamble = [];
+      } else if (PASSAGE_START.test(line.text)) {
+        current = null;
+        preamble = [];
+        const range = line.text.match(PASSAGE_RANGE);
+        if (!range) lostPassage = true;
+        else {
+          const rest = line.text.slice(range[0].length);
+          passage = { from: Number(range[1]), to: Number(range[2] ?? range[1]), lines: rest ? [{ ...line, text: rest }] : [] };
+          passages.push(passage);
+        }
       } else if (start) {
-        const first = { ...line, text: line.text.slice(start[0].length) };
-        current = { n: Number(start[1]), level, typeName, lines: [...preamble, first] };
+        const n = Number(start[1]);
+        const first = { ...line, text: line.text.slice(start[0].length).replace(/^Question\s*:\s*/i, "") };
+        const context = passages.find((p) => n >= p.from && n <= p.to)?.lines ?? [];
+        current = { n, level, typeName, context, lines: [...preamble, first] };
+        if (lostPassage) first.problem ??= "unreadable paragraph";
+        passage = null;
         preamble = [];
         drafts.push(current);
-      } else if (line.text || line.problem) (current ? current.lines : preamble).push(line);
+      } else if (line.text || line.problem) (passage ? passage.lines : current ? current.lines : preamble).push(line);
     }
   }
 
@@ -218,7 +244,7 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
   for (const draft of drafts) {
     const skip = (reason: string) => skipped.push({ n: draft.n, reason });
     const solutionLines = solutions.get(draft.n) ?? [];
-    const problem = [...draft.lines, ...solutionLines].find((l) => l.problem)?.problem;
+    const problem = [...draft.context, ...draft.lines, ...solutionLines].find((l) => l.problem)?.problem;
     if (problem) { skip(problem); continue; }
     if (count.get(draft.n)! > 1) { skip("duplicate number"); continue; }
     if (draft.level === null) { skip("no level"); continue; }
@@ -241,17 +267,19 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
     if (answer === null) { skip("bad answer"); continue; }
     if (stated && normalizeAnswer(stated, type) !== answer) { skip("answer mismatch"); continue; }
 
-    const text = restore(body);
+    // With a shared paragraph, the numbered line is often empty: the paragraph asks the question.
+    const text = restore([...draft.context.map((l) => l.text), body].filter(Boolean).join("\n"));
+    if (!text) { skip("no question text"); continue; }
     const explanation = solutionLines
       .map((l) => restore(l.text))
       .filter((t) => t && !ANSWER_LINE.test(t))
       .join("\n");
     const everything = [text, ...(options ?? []), explanation].join("\n");
-    if (!text || /missing (in|from) the (source|original)|\[[^\]]*(figure|diagram|table) missing/i.test(everything)) {
+    if (/missing (in|from) the (source|original)|\[[^\]]*(figure|diagram|table) missing/i.test(everything)) {
       skip("missing content");
       continue;
     }
-    if (!rendersAll(equations, [...draft.lines, ...solutionLines])) { skip("bad latex"); continue; }
+    if (!rendersAll(equations, [...draft.context, ...draft.lines, ...solutionLines])) { skip("bad latex"); continue; }
 
     const id = createHash("sha256")
       .update(JSON.stringify([chapter, type, draft.level, text, options, answer, explanation]))

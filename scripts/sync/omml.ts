@@ -50,12 +50,18 @@ const ACCENTS: Record<string, string> = {
 
 // Symbols Word writes that the maths font has no shape for.
 const tidy = (text: string): string =>
-  text.replace(/′/g, "'").replace(/″/g, "''").replace(/‴/g, "'''").replace(/[\u200B\u2061-\u2064]/g, "");
+  text.replace(/′/g, "'").replace(/″/g, "''").replace(/‴/g, "'''").replace(/[\u200B\u2061-\u2064]/g, "").replace(/∣/g, "|").replace(/∥/g, "‖");
 
 const escapeText = (text: string): string =>
-  tidy(text).replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ").replace(/[\u00A0\u2000-\u200A]/g, "\\ ");
+  tidy(text).replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ").replace(/~/g, "\\sim ").replace(/[\u00A0\u2000-\u200A]/g, "\\ ");
 
-const delimiter = (char: string): string => {
+// Words typed inside an equation keep their spaces only as text.
+const hasWords = (text: string) => /\s/.test(text.trim()) && /(^|\s)[A-Za-z]{2,}(\s|$)/.test(text);
+const asText = (text: string) =>
+  `\\text{${tidy(text).replace(/\\/g, "\\textbackslash ").replace(/[%#&{}_$]/g, "\\$&")}}`;
+
+const delimiter = (raw: string): string => {
+  const char = tidy(raw);
   if (char === "") return ".";
   if (char === "{" || char === "}") return `\\${char}`;
   return char === "‖" ? "\\|" : char;
@@ -83,8 +89,11 @@ const convert = (node: XmlNode): string => {
   const tag = tagOf(node);
   const base = () => inside(node, "m:e");
   switch (tag) {
-    case "m:r":
-      return escapeText(childrenOf(node).filter((c) => tagOf(c) === "m:t").map(textOf).join(""));
+    case "m:r": {
+      const text = childrenOf(node).filter((c) => tagOf(c) === "m:t").map(textOf).join("");
+      const plain = childOf(childOf(node, "m:rPr"), "m:nor") !== undefined;
+      return plain || hasWords(text) ? asText(text) : escapeText(text);
+    }
     case "m:sSup":
       return `${base()}^{${inside(node, "m:sup")}}`;
     case "m:sSub":

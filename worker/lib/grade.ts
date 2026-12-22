@@ -9,7 +9,7 @@ const letters = (value: string): string =>
     .join(",");
 
 const sameNumber = (expected: string, given: string): boolean => {
-  const difference = Math.abs(Number(expected) - Number(given));
+  const difference = Math.abs(Number(expected) - Number(given.replace(/−/g, "-")));
   return Number.isFinite(difference) ? difference < 1e-6 : expected.trim() === given.trim();
 };
 

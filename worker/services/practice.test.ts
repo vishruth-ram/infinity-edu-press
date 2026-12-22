@@ -154,3 +154,20 @@ describe("progressFor", () => {
     expect(progress).toEqual([{ chapter: "Algebra", levels: { 1: { correct: 3, total: 3 } } }]);
   });
 });
+
+describe("database limits", () => {
+  it("starts a 50-question session well inside 50 queries", async () => {
+    const { db } = createTestDb();
+    await seedUser(db);
+    let queries = 0;
+    const counting: Db = {
+      first: (sql, params) => (queries++, db.first(sql, params)),
+      all: (sql, params) => (queries++, db.all(sql, params)),
+      run: (sql, params) => (queries++, db.run(sql, params)),
+    };
+    const result = await startPractice(counting, makeBank(60), "u1", "paid", { chapter: "Algebra", level: 1, count: 50 }, TODAY, noRandom, newId);
+    if (isServiceError(result)) throw new Error(result.error);
+    expect(result.questions).toHaveLength(50);
+    expect(queries).toBeLessThan(10);
+  });
+});

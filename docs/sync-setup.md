@@ -36,12 +36,13 @@ In the repository: **Settings → Secrets and variables → Actions → New repo
 | `CF_D1_DATABASE_ID` | Database ID |
 | `CF_API_TOKEN` | The token from step 2 |
 
-## 4. Create the tables, then run the first sync
+## 4. Merge, create the tables, run the first sync
 
-1. On your computer, in the project folder: `npx cf auth login`, then `npx cf d1 migrations apply <Database ID>`.
-2. Merge the work into `main`. GitHub only runs hourly schedules from `main`.
-3. In the repository: **Actions → Sync question bank → Run workflow**.
-4. Deploy the app: `npm run deploy`.
+1. Merge the work into `main`. GitHub only runs hourly schedules from `main`.
+2. On your computer, in the project folder: `git checkout main`, `git pull`, `npm install`.
+3. `npx cf auth login`, then `npx cf d1 migrations apply <Database ID>`.
+4. In the repository: **Actions → Sync question bank → Run workflow**.
+5. Deploy the app: `npm run deploy`.
 
 ## When a run fails
 
@@ -49,6 +50,8 @@ GitHub emails you. Open the run and read the last lines:
 
 - `skipped <chapter> Q12: <reason>` means that one question could not be read, so students do not see it.
 - `failed 1` means a whole chapter read badly. Students keep the previous version until you fix the file.
+- `chapters are missing from Drive` means more than 3 chapters vanished at once, so nothing was removed.
+  Check the folder names. If you meant to remove them, run the workflow by hand with **allow_big_removal** ticked.
 - `no chapter files found` means the folder is not shared with the robot, or the folders were renamed.
 
 The sync looks for folders whose name starts with **Topic-wise**, with **JEE Main** and
@@ -58,4 +61,7 @@ are picked up by themselves.
 ## Good to know
 
 - A change in Drive shows up within about an hour. GitHub sometimes starts scheduled runs late.
-- GitHub's free plan includes 2,000 minutes a month for private repositories. This uses well under half.
+- This repository is public, so the code and run logs can be seen by anyone. Keys stay hidden in secrets,
+  and the log shows chapter names and question numbers, never question text.
+- GitHub switches off schedules in a public repository after 60 days with no activity.
+  If that happens, press **Enable workflow** on the Actions page.

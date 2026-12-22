@@ -36,6 +36,10 @@ describe("ommlToLatex", () => {
     ["limit", `<m:limLow>${e("lim")}<m:lim>${r("x→0")}</m:lim></m:limLow>`, "\\lim_{x\\to 0}"],
     ["special characters", r("5%{a}"), "5\\%\\{a\\}"],
     ["primes and odd spaces", r("f″\u2009x\u2061y‴"), "f''\\ xy'''"],
+    ["determinant bars", `<m:d><m:dPr>${chr("begChr", "∣")}${chr("endChr", "∣")}</m:dPr>${e("A")}</m:d>`, "\\left|A\\right|"],
+    ["run of words", r("x is rational"), "\\text{x is rational}"],
+    ["plain text run", `<m:r><m:rPr><m:nor/></m:rPr><m:t>if</m:t></m:r>`, "\\text{if}"],
+    ["negation tilde", r("~p"), "\\sim p"],
     ["empty equation", "", ""],
   ])("converts a %s", (_name, xml, expected) => {
     expect(latex(xml)).toBe(expected);

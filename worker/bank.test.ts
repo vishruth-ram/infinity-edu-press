@@ -5,12 +5,14 @@ import { createTestDb } from "./testing/sqlite-db";
 
 describe("question bank", () => {
   let db: Db;
-  const add = (id: string, chapter: string, level: number, active = 1, options: string | null = '["a","b","c","d"]') =>
-    db.run(
-      `INSERT INTO bank_questions (id, chapter, level, type, text, options, answer, solution, active)
-       VALUES (?, ?, ?, 'single', ?, ?, 'A', 's', ?)`,
+  const add = async (id: string, chapter: string, level: number, active = 1, options: string | null = '["a","b","c","d"]') => {
+    await db.run(
+      `INSERT INTO bank_questions (id, chapter, exam, level, type, text, options, answer, solution, active, pick)
+       VALUES (?, ?, 'main', ?, 'single', ?, ?, 'A', 's', ?, 0.5)`,
       [id, chapter, level, `text ${id}`, options, active],
     );
+    if (active) await db.run("INSERT OR IGNORE INTO bank_levels (chapter, level) VALUES (?, ?)", [chapter, level]);
+  };
 
   beforeEach(async () => {
     ({ db } = createTestDb());

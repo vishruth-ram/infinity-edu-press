@@ -128,6 +128,28 @@ describe("syncBank", () => {
     expect(await activeTexts(db)).toEqual(["only one"]);
   });
 
+  it("records which levels each chapter has", async () => {
+    fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["one"]), "2026-12-22T00:00:00Z"));
+    await sync();
+    expect(await db.all("SELECT chapter, level FROM bank_levels")).toEqual([{ chapter: "Limits (JEE Main)", level: 1 }]);
+    expect(await db.first("SELECT exam, pick >= 0 AND pick < 1 AS ok FROM bank_questions")).toEqual({ exam: "main", ok: 1 });
+  });
+
+  it("refuses to remove many chapters at once unless told to", async () => {
+    for (let i = 1; i <= 6; i += 1) {
+      fake.add(`f${i}`, `0${i} Chapter${i} - JEE Main.docx`, "new-main", docx(chapterFile([`q${i}`]), "2026-12-22T00:00:00Z"));
+    }
+    await sync();
+    for (let i = fake.nodes.length - 1; i >= 0; i -= 1) if (/^f[2-6]$/.test(fake.nodes[i].id)) fake.nodes.splice(i, 1);
+
+    expect((await sync()).failed).toEqual(["5 chapters are missing from Drive, so nothing was removed"]);
+    expect(await activeTexts(db)).toHaveLength(6);
+
+    await syncBank(db, fake.drive, "root", { allowBigRemoval: true });
+    expect(await activeTexts(db)).toEqual(["q1"]);
+    expect(await db.all("SELECT chapter FROM bank_levels")).toHaveLength(1);
+  });
+
   it("retires nothing when the folder looks empty", async () => {
     fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["stays"]), "2026-12-22T00:00:00Z"));
     await sync();
