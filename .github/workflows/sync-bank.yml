@@ -28,7 +28,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run sync
+      - run: |
+          if [ -z "$CF_API_TOKEN" ]; then
+            echo "Not set up yet: add the secrets from docs/sync-setup.md."
+            exit 0
+          fi
+          npm run sync
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
