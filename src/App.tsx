@@ -25,7 +25,7 @@ export const App = () => {
   return (
     <div className="mx-auto max-w-3xl p-4">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="text-xl font-bold text-indigo-700">∞ JEE Maths</Link>
+        <Link to="/" className="text-xl font-bold text-indigo-700">∞ Infinity Edupress</Link>
         <nav className="flex gap-4 text-sm">
           <Link to="/">Chapters</Link>
           <Link to="/mock">Mock test</Link>

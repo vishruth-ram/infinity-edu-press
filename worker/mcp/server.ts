@@ -17,7 +17,7 @@ const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: t
 // Builds the MCP server for one signed-in student. Every tool is read-only and only
 // ever looks at that student's own data. Answers to a running mock are never returned.
 export const buildServer = (db: Db, userId: string, userName: string | null, now: () => Date = () => new Date()) => {
-  const server = new McpServer({ name: "infinity-edu-press", version: "1.0.0" });
+  const server = new McpServer({ name: "infinity-edu-press", title: "Infinity Edupress", version: "1.0.0" });
 
   server.registerTool(
     "get_my_profile",

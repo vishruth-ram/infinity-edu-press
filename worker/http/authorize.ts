@@ -6,7 +6,7 @@ import { MCP_SCOPE } from "../mcp/server";
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
-const page = (body: string): string => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect to JEE Maths</title>
+const page = (body: string): string => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect to Infinity Edupress</title>
 <style>body{font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;display:grid;min-height:100vh;place-items:center;padding:16px}main{background:#fff;max-width:420px;border-radius:16px;padding:24px;box-shadow:0 1px 3px #0002}button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}button.go{background:#4f46e5;color:#fff;border-color:#4f46e5}li{margin:4px 0}</style></head><body><main>${body}</main></body></html>`;
 
 const htmlResponse = (body: string, headers: Headers, status = 200): Response => {
@@ -55,7 +55,7 @@ export const handleAuthorize = async (request: Request, env: Env): Promise<Respo
     const details = await env.OAUTH_PROVIDER.describeConsent(authRequest);
     const consent = await env.OAUTH_PROVIDER.beginConsent(authRequest);
     const body = `<h1>Connect ${escapeHtml(details.clientName)}?</h1>
-<p><strong>${escapeHtml(details.clientName)}</strong> (${escapeHtml(details.redirectHost)}) wants to read your JEE Maths results.</p>
+<p><strong>${escapeHtml(details.clientName)}</strong> (${escapeHtml(details.redirectHost)}) wants to read your Infinity Edupress results.</p>
 <p>It will be able to:</p>
 <ul><li>see your plan and questions left today</li><li>see your practice and mock test history</li><li>see which chapters and levels you have unlocked</li></ul>
 <p>It <strong>cannot</strong> change anything, answer questions, or see answers to a mock test that is still running. You can disconnect it any time.</p>
