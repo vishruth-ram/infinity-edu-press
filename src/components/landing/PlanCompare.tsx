@@ -10,16 +10,16 @@ const ROWS: [string, string, string][] = [
 ];
 
 export const PlanCompare = () => (
-  <section aria-labelledby="plans-heading" className="rounded-2xl bg-white p-5 shadow-sm">
-    <h2 id="plans-heading" className="text-lg font-semibold">Free or paid 💸</h2>
-    <p className="mt-1 text-sm text-slate-500">Pricing coming soon. Start free today.</p>
-    <table className="mt-3 w-full text-left text-sm">
+  <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-14">
+    <h2 id="plans-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl text-center">Start free</h2>
+    <p className="mt-2 text-center text-ink/70">Paid pricing is coming soon.</p>
+    <table className="mx-auto mt-6 w-full max-w-3xl border-separate border-spacing-0 text-left text-sm sm:text-base">
       <thead>
-        <tr className="border-b border-slate-200"><th className="py-2 font-medium">Feature</th><th className="py-2 font-medium">Free</th><th className="py-2 font-medium">Paid</th></tr>
+        <tr><th className="border-b-2 border-ink py-3 pr-2 font-semibold">Feature</th><th className="border-b-2 border-ink p-3 font-semibold">Free</th><th className="rounded-t-2xl bg-ink p-3 font-semibold text-lime">Paid</th></tr>
       </thead>
       <tbody>
         {ROWS.map(([feature, free, paid]) => (
-          <tr key={feature} className="border-b border-slate-100"><th scope="row" className="py-2 font-normal">{feature}</th><td className="py-2">{free}</td><td className="py-2">{paid}</td></tr>
+          <tr key={feature}><th scope="row" className="border-b border-ink/10 py-3 pr-2 font-normal">{feature}</th><td className="border-b border-ink/10 p-3">{free}</td><td className="border-b border-white/15 bg-ink p-3 text-white">{paid}</td></tr>
         ))}
       </tbody>
     </table>

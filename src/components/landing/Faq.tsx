@@ -6,13 +6,13 @@ const ITEMS: [string, string][] = [
 ];
 
 export const Faq = () => (
-  <section aria-labelledby="faq-heading" className="rounded-2xl bg-white p-5 shadow-sm">
-    <h2 id="faq-heading" className="text-lg font-semibold">Quick answers 🙋</h2>
-    <div className="mt-2 divide-y divide-slate-100">
+  <section id="faq" aria-labelledby="faq-heading" className="mx-auto w-full max-w-2xl scroll-mt-14">
+    <h2 id="faq-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Quick answers</h2>
+    <div className="mt-4 divide-y divide-ink/10">
       {ITEMS.map(([q, a]) => (
-        <details key={q} className="py-2">
-          <summary className="cursor-pointer font-medium">{q}</summary>
-          <p className="mt-1 text-sm text-slate-600">{a}</p>
+        <details key={q} className="faq py-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="faq-plus text-2xl leading-none transition-[rotate]">+</span></summary>
+          <p className="mt-2 text-ink/70">{a}</p>
         </details>
       ))}
     </div>

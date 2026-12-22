@@ -1,0 +1,79 @@
+/* Landing page motion and the floating cards. Everything is switched off for reduced motion at the bottom. */
+html:has(.landing) { background: var(--color-frame); scroll-behavior: smooth; }
+body:has(.landing) { background: var(--color-frame); }
+
+@layer components {
+  /* Each card is three nested layers, so parallax, entrance and float never fight over `transform`. */
+  .orbit {
+    position: absolute;
+    z-index: 10;
+    width: 6.75rem;
+    translate: calc(var(--mx, 0) * var(--depth) * 1px) calc(var(--my, 0) * var(--depth) * 1px);
+    transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .orbit-in { animation: fly-in 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both; animation-delay: var(--delay); }
+  .orbit-float { animation: float var(--period) ease-in-out infinite alternate; animation-delay: var(--delay); }
+  .orbit-card {
+    display: block;
+    rotate: var(--tilt);
+    border: 2px solid var(--color-ink);
+    border-radius: 1rem;
+    background: white;
+    padding: 0.4rem;
+    box-shadow: 0 14px 28px -14px rgb(11 26 30 / 0.45);
+    transition: rotate 0.25s, scale 0.25s;
+  }
+  .orbit-card:hover, .orbit-card:focus-visible { rotate: 0deg; scale: 1.08; }
+
+  .orbit-1 { left: 3%; top: 1rem; --tilt: -9deg; }
+  .orbit-2 { right: 3%; top: 2rem; --tilt: 8deg; }
+  .orbit-3 { left: 6%; bottom: 1.25rem; --tilt: 7deg; }
+  .orbit-4 { right: 5%; bottom: 0.75rem; --tilt: -7deg; }
+  .orbit-5 { display: none; }
+
+  @media (min-width: 64rem) {
+    .orbit { width: 10rem; }
+    .orbit-1 { left: 7%; top: 0.5rem; }
+    .orbit-2 { right: 3.5%; top: 6rem; }
+    .orbit-3 { left: 2.5%; top: 14rem; bottom: auto; }
+    .orbit-4 { right: 9%; bottom: 1.5rem; }
+    .orbit-5 { display: block; left: 14%; bottom: 0.5rem; --tilt: -6deg; width: 9rem; }
+  }
+
+  .rise { animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--delay, 0s); }
+
+  .cta-dot { transition: translate 0.2s; }
+  .cta:hover .cta-dot { translate: 4px 0; }
+
+  .reveal { opacity: 0; translate: 0 2rem; transition: opacity 0.6s, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .reveal.is-visible { opacity: 1; translate: 0 0; }
+
+  .pop { animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  .shake { animation: shake 0.4s; }
+
+  /* Moving parts inside the card drawings. */
+  .draw { stroke-dasharray: 100; animation: draw 3.2s ease-in-out infinite alternate; }
+  .spin { transform-origin: 60px 60px; animation: spin 9s linear infinite; }
+  .tick { transform-origin: 60px 64px; animation: spin 6s steps(12) infinite; }
+  .grow { transform-box: fill-box; transform-origin: bottom; animation: grow 2.4s ease-in-out infinite alternate; }
+  .bob { animation: float 2.2s ease-in-out infinite alternate; }
+
+  .faq[open] > p { animation: rise 0.35s ease-out; }
+  .faq[open] .faq-plus { rotate: 45deg; }
+}
+
+@keyframes fly-in { from { opacity: 0; scale: 0.3; rotate: -25deg; translate: 0 3rem; } }
+@keyframes float { from { translate: 0 -6px; } to { translate: 0 7px; } }
+@keyframes rise { from { opacity: 0; translate: 0 1.25rem; } }
+@keyframes pop { 50% { scale: 1.07; } }
+@keyframes shake { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+@keyframes draw { from { stroke-dashoffset: 100; } 60%, to { stroke-dashoffset: 0; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes grow { from { scale: 1 0.35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) { scroll-behavior: auto; }
+  .landing *, .landing *::before { animation: none !important; transition: none !important; }
+  .landing .orbit { translate: none; }
+  .landing .reveal { opacity: 1; translate: none; }
+}

@@ -1,1 +1,15 @@
 @import "tailwindcss";
+@import "./landing.css";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Pacifico", cursive;
+  --color-frame: #0f3a44;
+  --color-paper: #fafaf7;
+  --color-ink: #0b1a1e;
+  --color-lime: #d4f28f;
+  --color-lilac: #c3b2fb;
+  --color-mint: #9fe3bd;
+  --color-coral: #ffb4a2;
+  --color-sky: #a9d8f8;
+}

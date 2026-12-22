@@ -37,23 +37,23 @@ export const DemoQuestion = () => {
   };
 
   return (
-    <section aria-labelledby="demo-heading" className="rounded-2xl bg-white p-5 shadow-sm">
-      <h2 id="demo-heading" className="text-lg font-semibold">Try a question 🎯</h2>
+    <section id="try" aria-labelledby="demo-heading" className="mx-auto max-w-2xl scroll-mt-14 rounded-3xl border-2 border-ink bg-white p-6 shadow-[8px_8px_0_var(--color-lilac)] sm:p-8">
+      <h2 id="demo-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Try a question</h2>
       <p className="mt-1 text-sm text-slate-500">Question {index + 1} of {DEMOS.length}. No sign-in needed.</p>
-      <p className="mt-4"><Maths text={demo.text} /></p>
+      <p key={index} className="rise mt-6 text-lg"><Maths text={demo.text} /></p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {demo.options.map((option, i) => {
           const isAnswer = i === demo.answer;
           const style = !done
-            ? "border-slate-300 hover:border-indigo-400"
+            ? "border-ink/20 hover:-translate-y-0.5 hover:border-ink hover:bg-paper"
             : isAnswer
-              ? "border-green-600 bg-green-50"
+              ? "pop border-green-700 bg-mint/50"
               : i === picked
-                ? "border-red-500 bg-red-50"
-                : "border-slate-200 opacity-60";
+                ? "shake border-red-600 bg-coral/40"
+                : "border-ink/10 opacity-50";
           return (
             <li key={i}>
-              <button type="button" disabled={done} onClick={() => setPicked(i)} className={`w-full rounded-lg border px-3 py-2 text-left ${style}`}>
+              <button type="button" disabled={done} onClick={() => setPicked(i)} className={`w-full rounded-xl border-2 px-4 py-3 text-left transition ${style}`}>
                 <Maths text={option} />
               </button>
             </li>
@@ -61,10 +61,10 @@ export const DemoQuestion = () => {
         })}
       </ul>
       {done && (
-        <div role="status" className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-          <p className="font-semibold">{picked === demo.answer ? "Correct! ✨" : "Not quite 🙂"}</p>
+        <div role="status" className="rise mt-5 rounded-xl bg-paper p-4 text-sm">
+          <p className="font-semibold">{picked === demo.answer ? "Correct! ✨" : "Not quite. Here is how to do it."}</p>
           <p className="mt-1"><Maths text={demo.solution} /></p>
-          <button type="button" onClick={next} className="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-white">Next question</button>
+          <button type="button" onClick={next} className="mt-3 rounded-full bg-ink px-4 py-2 font-semibold text-white">Next question</button>
         </div>
       )}
     </section>
