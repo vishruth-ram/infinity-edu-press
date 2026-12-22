@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { parseDocx } from "./parse";
+import { makeDocx, math, para, run, table } from "./testing/make-docx";
+
+const type = (name = "Single correct") => para(`Sub-topic | ${name}`);
+const options = para("(A) one\t(B) two\t(C) three\t(D) four");
+const key = (...pairs: [string, string][]) =>
+  para("Answer Key", "Heading1") + table([["Ans", "Q"], ...pairs]);
+const solution = (n: number, answer: string) => para(`Q${n}. Because.`) + para(`Answer: ${answer}`);
+
+// One question numbered 1, with everything a test might want to override.
+const single = (parts: { stem?: string; type?: string; options?: string; key?: string; solution?: string } = {}) =>
+  makeDocx(
+    para("Level 1", "Heading3") +
+      type(parts.type) +
+      (parts.stem ?? para("Q1. Pick one")) +
+      (parts.options ?? options) +
+      key(["1", parts.key ?? "A"]) +
+      para("Solutions", "Heading1") +
+      (parts.solution ?? solution(1, "A")),
+  );
+
+const reason = (bytes: Uint8Array) => parseDocx(bytes, "Algebra").skipped[0]?.reason;
+
+describe("parseDocx", () => {
+  const chapter = makeDocx(
+    para("Algebra", "Heading1") +
+      para("Level 1", "Heading3") +
+      type() +
+      para(run("Q1. Solve ") + math("x") + math("=1")) +
+      options +
+      type() +
+      para("Q2. Pick two") +
+      para("(A) a") + para("(B) b") + para("(C) c") + para("(D) d") +
+      para("Level 2", "Heading3") +
+      type("Numerical") +
+      para("Q3. How many?") +
+      key(["1", "B"], ["2", "(C) $$"], ["3", "63"]) +
+      para("Solutions", "Heading1") +
+      solution(1, "B") + solution(2, "C") + solution(3, "63"),
+  );
+  const parsed = parseDocx(chapter, "Algebra");
+
+  it("reads levels, types, options and answers", () => {
+    expect(parsed.skipped).toEqual([]);
+    expect(parsed.keyCount).toBe(3);
+    expect(parsed.questions.map((q) => [q.level, q.type, q.answer])).toEqual([
+      [1, "single", "B"],
+      [1, "single", "C"],
+      [2, "numerical", "63"],
+    ]);
+    expect(parsed.questions[0]).toMatchObject({
+      chapter: "Algebra",
+      text: "Solve $x=1$",
+      options: ["one", "two", "three", "four"],
+      solution: "Because.",
+    });
+    expect(parsed.questions[1].options).toEqual(["a", "b", "c", "d"]);
+    expect(parsed.questions[2].options).toBeNull();
+  });
+
+  it("gives the same ids for the same content", () => {
+    expect(parseDocx(chapter, "Algebra").questions.map((q) => q.id)).toEqual(parsed.questions.map((q) => q.id));
+    expect(parsed.questions[0].id).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("does not split an option at (A) inside an equation", () => {
+    const bytes = single({ options: para(run("(A) f") + math("(B)") + run("\t(B) two\t(C) three\t(D) four")) });
+    expect(parseDocx(bytes, "Algebra").questions[0].options).toEqual(["f$(B)$", "two", "three", "four"]);
+  });
+
+  it("keeps list items in the stem of a matching question", () => {
+    const bytes = single({ stem: para("Q1. Match") + para("(A) left\t(B) right"), type: "Single correct (matching)" });
+    const question = parseDocx(bytes, "Algebra").questions[0];
+    expect(question.text).toBe("Match\n(A) left\t(B) right");
+    expect(question.options).toEqual(["one", "two", "three", "four"]);
+  });
+
+  it("reads a multiple-correct answer", () => {
+    const bytes = single({ type: "One or more correct", key: "A, C", solution: solution(1, "AC") });
+    expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ type: "multiple", answer: "A,C" });
+  });
+
+  it.each([
+    ["answer mismatch", single({ solution: solution(1, "B") })],
+    ["no answer", single({ key: "", solution: para("Q1. Because.") })],
+    ["bad options", single({ options: para("(A) one\t(B) two") })],
+    ["unsupported math", single({ stem: para(run("Q1. ") + "<m:oMath><m:phant/></m:oMath>") })],
+    ["missing content", single({ stem: para("Q1. The table is missing in the source") })],
+    ["has a picture", single({ stem: para(run("Q1. See") + "<w:r><w:drawing/></w:r>") })],
+    ["literal dollar", single({ stem: para("Q1. It costs $5") })],
+    ["bad latex", single({ stem: para(run("Q1. ") + math("\u2603^^")) })],
+  ])("skips a question with %s", (expected, bytes) => {
+    expect(reason(bytes)).toBe(expected);
+  });
+});
