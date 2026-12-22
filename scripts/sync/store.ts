@@ -5,7 +5,7 @@ import { parseDocx, type Parsed } from "./parse";
 import { selectChapterFiles } from "./select";
 
 // Bump this when the parser improves, so unchanged files are read again.
-export const PARSER_VERSION = 2;
+export const PARSER_VERSION = 3;
 
 const READABLE_SHARE = 0.8;
 const ROWS_PER_INSERT = 9; // D1 allows 100 bound values per statement.

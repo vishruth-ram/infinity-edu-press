@@ -5,6 +5,7 @@ export type PublicQuestion = {
   type: "single" | "multiple" | "numerical" | "matching";
   text: string;
   options: string[] | null;
+  order?: number[]; // the order to show the options in
 };
 
 type Props = {
@@ -45,15 +46,15 @@ export const AnswerInput = ({ question, value, onChange, disabled }: Props) => {
   return (
     <fieldset className="space-y-2" disabled={disabled}>
       {multiple && <legend className="mb-1 text-sm text-muted">One or more answers are correct.</legend>}
-      {(question.options ?? []).map((option, i) => {
-        const key = letter(i);
+      {(question.order ?? (question.options ?? []).map((_, i) => i)).map((original, position) => {
+        const key = letter(original); // what is sent and marked
         const checked = chosen.includes(key);
         return (
           <label key={key} className={`flex items-center gap-3 rounded border px-3 py-2 ${checked ? "border-accent bg-accent-soft" : "border-line"}`}>
             <input type={multiple ? "checkbox" : "radio"} name={question.id} checked={checked} onChange={() => toggle(key)} />
-            <span className="font-semibold">{key}</span>
+            <span className="font-semibold">{letter(position)}</span>
             <span className="min-w-0 overflow-x-auto">
-              <Maths text={option} />
+              <Maths text={question.options![original]} />
             </span>
           </label>
         );

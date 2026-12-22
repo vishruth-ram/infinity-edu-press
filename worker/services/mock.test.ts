@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Question } from "../../shared/types";
 import { createTestDb } from "../testing/sqlite-db";
-import { answerQuestion, isServiceError } from "./practice";
+import { answerQuestion, isServiceError, toPublic } from "./practice";
 import { startMock, submitMock } from "./mock";
 import type { Exam } from "../lib/exams";
 import type { Db } from "../db";
@@ -86,5 +86,15 @@ describe("mocks", () => {
     await submitMock(db, paper, "u1", attemptId, NOW);
     expect(await answer(attemptId, "s1", "B")).toEqual({ status: 409, error: "attempt_finished" });
     expect(await submitMock(db, paper, "u1", attemptId, NOW)).toEqual({ status: 409, error: "attempt_finished" });
+  });
+});
+
+describe("toPublic", () => {
+  it("sends every choice once in the shown order, and never the answer or solution", () => {
+    const sent = toPublic(make("q", "single", "A"));
+    expect([...sent.order!].sort()).toEqual([0, 1, 2, 3]);
+    expect(sent).not.toHaveProperty("answer");
+    expect(sent).not.toHaveProperty("solution");
+    expect(toPublic(make("n", "numerical", "1"))).not.toHaveProperty("order");
   });
 });

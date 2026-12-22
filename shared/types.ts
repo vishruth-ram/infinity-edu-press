@@ -12,6 +12,7 @@ export type Question = {
 };
 
 // What the student sees before answering. The answer and solution stay on the server.
-export type PublicQuestion = Omit<Question, "answer" | "solution">;
+// order: the order to show the options in (original indexes).
+export type PublicQuestion = Omit<Question, "answer" | "solution"> & { order?: number[] };
 
 export type Plan = "free" | "paid";

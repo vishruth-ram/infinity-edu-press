@@ -57,3 +57,34 @@ describe("conjugate bars", () => {
     }
   });
 });
+
+describe("function names and words typed as letters", () => {
+  const typed = (text: string) => latex(`<m:r><m:t xml:space="preserve">${text}</m:t></m:r>`);
+
+  it("sets function names upright", () => {
+    expect(typed("sinx+cos2x")).toBe("\\sin x+\\cos2x");
+    expect(typed("lnx")).toBe("\\ln x");
+    expect(typed("cosecθ")).toBe("\\operatorname{cosec}θ");
+    expect(typed("adjA")).toBe("\\operatorname{adj}A");
+    expect(typed("xsin")).toBe("x\\sin");
+  });
+
+  it("keeps a lone English word as a word", () => {
+    expect(typed(" is ")).toBe("\\text{ is }");
+    expect(typed("is")).toBe("is");
+  });
+});
+
+describe("names Word has split or missed", () => {
+  const piece = (text: string) => `<m:r><m:t xml:space="preserve">${text}</m:t></m:r>`;
+
+  it("joins neighbouring pieces before looking for function names", () => {
+    expect(latex(piece("ad") + piece("j(A)+s") + piece("in(x)"))).toBe("\\operatorname{adj}(A)+\\sin(x)");
+    expect(latex(piece("arg(z)"))).toBe("\\arg(z)");
+  });
+
+  it("sets 'is/are' and 'Statement' as words", () => {
+    expect(latex(piece("is/are"))).toBe("\\text{is/are}");
+    expect(latex(piece("Statement−1"))).toBe("\\text{Statement}−1");
+  });
+});

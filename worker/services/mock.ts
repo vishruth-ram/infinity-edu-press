@@ -2,7 +2,7 @@ import type { Question, PublicQuestion, Plan } from "../../shared/types";
 import { canStartMock, istMonth } from "../lib/entitlements";
 import { EXAMS, examMarks, isExam, type Exam, type MarkResult } from "../lib/exams";
 import type { Db } from "../db";
-import { recordServed, type ServiceError } from "./practice";
+import { recordServed, toPublic, type ServiceError } from "./practice";
 
 // Starts a timed mock from a paper already drawn for the exam. Free users get one mock a month.
 // Every served question is stored with no answer yet, so unanswered ones still count.
@@ -37,7 +37,7 @@ export const startMock = async (
     [userId, month],
   );
 
-  const questions = paper.map(({ answer: _answer, solution: _solution, ...rest }) => rest);
+  const questions = paper.map((question) => toPublic(question));
   return { attemptId, exam, questions, durationMinutes: EXAMS[exam].minutes };
 };
 

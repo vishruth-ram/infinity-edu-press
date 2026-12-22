@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
+import { shownAnswer } from "../../shared/options";
 import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
 import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
@@ -102,7 +103,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
       )}
       {feedback && (
         <div className="mt-4 rounded bg-soft p-3">
-          <p className="font-semibold">{feedback.result === "correct" ? "Correct! +4" : `Not quite. Answer: ${feedback.answer}`}</p>
+          <p className="font-semibold">{feedback.result === "correct" ? "Correct! +4" : `Not quite. Answer: ${shownAnswer(feedback.answer, question.order)}`}</p>
           <div className="mt-2 overflow-x-auto whitespace-pre-line text-sm"><Maths text={feedback.solution} /></div>
           <button onClick={next} className="mt-3 rounded bg-indigo-600 px-4 py-2 text-white">Next</button>
         </div>

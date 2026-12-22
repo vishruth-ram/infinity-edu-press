@@ -52,11 +52,26 @@ const ACCENTS: Record<string, string> = {
 const tidy = (text: string): string =>
   text.replace(/′/g, "'").replace(/″/g, "''").replace(/‴/g, "'''").replace(/[\u200B\u2061-\u2064]/g, "").replace(/∣/g, "|").replace(/∥/g, "‖");
 
-const escapeText = (text: string): string =>
+// Function names typed as ordinary letters, which would otherwise be drawn slanted.
+const TYPED_NAMES = /Statement|is\/are|arcsin|arccos|arctan|arg|cosec|sinh|cosh|tanh|sin|cos|tan|cot|sec|csc|log|ln|exp|lim|max|min|det|adj|sgn/g;
+const BUILT_IN = new Set("arcsin arccos arctan arg sinh cosh tanh sin cos tan cot sec csc log ln exp lim max min det".split(" "));
+const upright = (latex: string): string =>
+  latex.replace(TYPED_NAMES, (name: string, at: number) => {
+    if (latex[at - 1] === "\\") return name;
+    if (name === "Statement" || name === "is/are") return `\\text{${name}}`;
+    if (!BUILT_IN.has(name)) return `\\operatorname{${name}}`;
+    return /[A-Za-z]/.test(latex[at + name.length] ?? "") ? `\\${name} ` : `\\${name}`;
+  });
+
+const plainEscape = (text: string): string =>
   tidy(text).replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ").replace(/~/g, "\\sim ").replace(/[\u00A0\u2000-\u200A]/g, "\\ ");
 
+const escapeText = (text: string): string => upright(plainEscape(text));
+
 // Words typed inside an equation keep their spaces only as text.
-const hasWords = (text: string) => /\s/.test(text.trim()) && /(^|\s)[A-Za-z]{2,}(\s|$)/.test(text);
+const hasWords = (text: string) =>
+  (/\s/.test(text.trim()) && /(^|\s)[A-Za-z]{2,}(\s|$)/.test(text)) ||
+  (/\s/.test(text) && /^(is|are|and|or|if|for|then|where)$/.test(text.trim()));
 const asText = (text: string) =>
   `\\text{${tidy(text).replace(/\\/g, "\\textbackslash ").replace(/[%#&{}_$]/g, "\\$&")}}`;
 
@@ -67,10 +82,20 @@ const delimiter = (raw: string): string => {
   return char === "‖" ? "\\|" : char;
 };
 
+const runText = (run: XmlNode): string => childrenOf(run).filter((c) => tagOf(c) === "m:t").map(textOf).join("");
+const isLetters = (node: XmlNode): boolean =>
+  tagOf(node) === "m:r" && childOf(childOf(node, "m:rPr"), "m:nor") === undefined && !hasWords(runText(node));
+
 const sequence = (nodes: XmlNode[]): string => {
   let latex = "";
-  for (const node of nodes) {
-    const part = convert(node);
+  for (let i = 0; i < nodes.length; i += 1) {
+    let part: string;
+    if (isLetters(nodes[i])) {
+      // Word often splits "sin" over several runs, so read neighbours as one.
+      let text = runText(nodes[i]);
+      while (i + 1 < nodes.length && isLetters(nodes[i + 1])) text += runText(nodes[(i += 1)]);
+      part = escapeText(text);
+    } else part = convert(nodes[i]);
     // "\pi" followed by "x" must not become "\pix".
     if (/\\[a-zA-Z]+$/.test(latex) && /^[a-zA-Z]/.test(part)) latex += " ";
     latex += part;
@@ -90,7 +115,7 @@ const convert = (node: XmlNode): string => {
   const base = () => inside(node, "m:e");
   switch (tag) {
     case "m:r": {
-      const text = childrenOf(node).filter((c) => tagOf(c) === "m:t").map(textOf).join("");
+      const text = runText(node);
       const plain = childOf(childOf(node, "m:rPr"), "m:nor") !== undefined;
       return plain || hasWords(text) ? asText(text) : escapeText(text);
     }

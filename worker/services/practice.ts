@@ -1,4 +1,5 @@
 import type { Question, PublicQuestion, Plan } from "../../shared/types";
+import { shuffledOrder } from "../../shared/options";
 import { canAccessLevel, questionsLeftToday, MAX_QUESTIONS_PER_SESSION } from "../lib/entitlements";
 import { sampleRandom, type Rng } from "../lib/sample";
 import type { Db } from "../db";
@@ -9,7 +10,9 @@ export type ServiceError = { status: number; error: string };
 export const isServiceError = (value: unknown): value is ServiceError =>
   typeof value === "object" && value !== null && "status" in value && "error" in value;
 
-const toPublic = ({ answer: _answer, solution: _solution, ...rest }: Question): PublicQuestion => rest;
+// What the student gets: no answer or solution, and the choices in a fresh random order.
+export const toPublic = ({ answer: _answer, solution, ...rest }: Question): PublicQuestion =>
+  rest.options ? { ...rest, order: shuffledOrder(rest.options, solution) } : rest;
 
 // One statement per 45 questions: the free plan allows only 50 queries in a request.
 export const recordServed = async (db: Db, attemptId: string, questions: readonly { id: string }[]) => {
@@ -64,7 +67,7 @@ export const startPractice = async (
     [userId, today, picked.length],
   );
 
-  return { attemptId, questions: picked.map(toPublic) };
+  return { attemptId, questions: picked.map((question) => toPublic(question)) };
 };
 
 export type AnswerOutcome =
