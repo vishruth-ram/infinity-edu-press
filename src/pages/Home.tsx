@@ -7,6 +7,8 @@ import { DemoQuestion } from "../components/landing/DemoQuestion";
 import { LevelLadder } from "../components/landing/LevelLadder";
 import { SessionSlider } from "../components/landing/SessionSlider";
 import { PlanCompare } from "../components/landing/PlanCompare";
+import { HowItWorks } from "../components/landing/HowItWorks";
+import { MockPapers } from "../components/landing/MockPapers";
 import { Faq } from "../components/landing/Faq";
 import { SignInButtons } from "../components/landing/SignInButtons";
 
@@ -17,9 +19,11 @@ export const Home = () => (
       <main>
         <Hero />
         <div className="flex flex-col gap-20 px-5 pt-10 pb-20 sm:px-10">
+          <Reveal><HowItWorks /></Reveal>
           <Reveal><DemoQuestion /></Reveal>
           <Reveal><LevelLadder /></Reveal>
           <Reveal><SessionSlider /></Reveal>
+          <Reveal><MockPapers /></Reveal>
           <Reveal><PlanCompare /></Reveal>
           <Reveal><Faq /></Reveal>
           <Reveal>

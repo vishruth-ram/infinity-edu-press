@@ -1,6 +1,9 @@
 const ITEMS: [string, string][] = [
   ["Is it really free?", "Yes. Free gives you 20 questions a day and levels 1–2 in every chapter. Paid unlocks everything."],
   ["How is a mock test marked?", "There are separate JEE Main and JEE Advanced mocks, each marked the way that exam marks. Skipped questions score 0."],
+  ["Which exams and subjects are covered?", "Maths for JEE Main and JEE Advanced."],
+  ["Do I get solutions?", "Yes. In practice you see the answer and a worked solution straight after you answer."],
+  ["What happens if I don’t pass a level?", "Nothing is lost. Keep practising that level; your right and total answers for it keep adding up."],
   ["Can I use it on my phone?", "Yes. Open the site and use “Add to Home screen” to install it like an app."],
   ["Can ChatGPT or Claude see my test results?", "Only if you connect them yourself. The connection is read-only, it never shows answers for unfinished tests, and you can disconnect any time."],
 ];

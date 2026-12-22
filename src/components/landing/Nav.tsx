@@ -1,6 +1,6 @@
 import { ThemeToggle } from "../ThemeToggle";
 
-const LINKS = [["Try it", "#try"], ["Levels", "#levels"], ["Plans", "#plans"], ["FAQ", "#faq"]];
+const LINKS = [["Try it", "#try"], ["Levels", "#levels"], ["Mocks", "#mocks"], ["Plans", "#plans"], ["FAQ", "#faq"]];
 
 export const Nav = () => (
   <header className="relative z-30 flex items-center justify-between gap-3 px-5 py-4 sm:px-8">
