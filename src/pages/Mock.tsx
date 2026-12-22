@@ -4,6 +4,8 @@ import { EXAMS, type Exam } from "../../worker/lib/exams";
 import { Maths } from "../lib/maths";
 import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
 
+const TYPE_NAMES = { single: "One correct", multiple: "Several correct", numerical: "Type a number", matching: "Matching" };
+
 type Started = { attemptId: string; exam: Exam; questions: PublicQuestion[]; durationMinutes: number };
 
 export const Mock = () => {
@@ -82,7 +84,8 @@ export const Mock = () => {
       </div>
       {started.questions.map((q, i) => (
         <div key={q.id} className="rounded bg-surface p-4 shadow-sm">
-          <p className="text-sm text-muted">Q{i + 1}</p>
+          {/* Types are mixed and marked differently, so each question says which it is. */}
+          <p className="text-sm text-muted">Q{i + 1} · {TYPE_NAMES[q.type]}</p>
           <div className="overflow-x-auto whitespace-pre-line"><Maths text={q.text} /></div>
           <div className="mt-2">
             <AnswerInput question={q} value={answers[q.id] ?? null} onChange={(value) => setAnswers((a) => ({ ...a, [q.id]: value }))} />

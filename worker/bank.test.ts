@@ -46,7 +46,7 @@ describe("question bank", () => {
     expect((await attemptQuestions(db, "t")).map((q) => q.id)).toEqual(["gone"]);
   });
 
-  it("draws an exam's paper section by section, filling gaps from the same exam", async () => {
+  it("draws an exam's mix of types in no fixed order, filling gaps from the same exam", async () => {
     const put = (id: string, exam: string, type: string, active = 1) =>
       db.run(
         `INSERT INTO bank_questions (id, chapter, exam, level, type, text, options, answer, solution, active, pick)
@@ -59,15 +59,18 @@ describe("question bank", () => {
     await put("retired", "main", "numerical", 0);
     await put("other", "advanced", "numerical");
 
+    const numericalAt = new Set<string>();
     for (let run = 0; run < 20; run += 1) {
       const paper = await paperFor(db, "main");
       const ids = paper.map((q) => q.id);
       expect(new Set(ids).size).toBe(25);
-      expect(paper.slice(20, 22).map((q) => q.type)).toEqual(["numerical", "numerical"]);
+      expect(paper.filter((q) => q.type === "numerical")).toHaveLength(2);
+      numericalAt.add(paper.flatMap((q, i) => (q.type === "numerical" ? [i] : [])).join());
       expect(paper.filter((q) => q.type === "single")).toHaveLength(23);
       expect(ids).not.toContain("retired");
       expect(ids).not.toContain("other");
     }
+    expect(numericalAt.size).toBeGreaterThan(1);
     expect((await paperFor(db, "adv1")).map((q) => q.id)).toEqual(["other"]);
   });
 });

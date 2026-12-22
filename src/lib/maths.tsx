@@ -25,6 +25,9 @@ const cellsOf = (line: string): string[][] => {
   return cells;
 };
 
+// "List-I | List-II" and "Column I | Column II" name the lists.
+const isHeading = (row: string[][]) => row.every((cell) => /^(List|Column)[\s−-]*[IVX\d]+$/i.test(cell.join("").trim()));
+
 // Renders text with $...$ (inline) and $$...$$ (display) maths. Rows written as
 // "left | right" are drawn as a table.
 export const Maths = ({ text }: { text: string }) => {
@@ -50,11 +53,15 @@ export const Maths = ({ text }: { text: string }) => {
               <tbody>
                 {block.rows.map((row, r) => (
                   <tr key={r}>
-                    {row.map((cell, c) => (
-                      <td key={c} className="border border-line px-1.5 py-1.5 align-top">
-                        {cell.map(draw)}
-                      </td>
-                    ))}
+                    {row.map((cell, c) => {
+                      const Cell = isHeading(row) ? "th" : "td";
+                      return (
+                        // Without a set width the second list gets squeezed to a sliver.
+                        <Cell key={c} className={`border border-line px-1.5 py-1.5 align-top ${row.length === 2 && c === 1 ? "w-[40%]" : ""}`}>
+                          {cell.map(draw)}
+                        </Cell>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,6 @@
 import type { Question } from "../shared/types";
 import type { Db } from "./db";
+import { sampleRandom } from "./lib/sample";
 import { EXAMS, type Exam } from "./lib/exams";
 
 // Reads the question bank that the Drive sync keeps in D1. Retired questions are only
@@ -51,7 +52,7 @@ const draw = async (db: Db, where: string, params: unknown[], count: number): Pr
   return rows.length < count ? [...rows, ...(await from("<", count - rows.length))] : rows;
 };
 
-// A mock paper in section order. A section short of its type is made up from the same exam.
+// A mock paper: each section's count of its type, mixed into no fixed order. A section short of its type is made up from the same exam.
 export const paperFor = async (db: Db, exam: Exam): Promise<Question[]> => {
   const { bank, sections } = EXAMS[exam];
   const paper: Question[] = [];
@@ -62,7 +63,7 @@ export const paperFor = async (db: Db, exam: Exam): Promise<Question[]> => {
     const not = paper.length ? ` AND q.id NOT IN (${paper.map(() => "?").join(", ")})` : "";
     paper.push(...(await draw(db, `q.exam = ?${not}`, [bank, ...paper.map((q) => q.id)], wanted - paper.length)));
   }
-  return paper;
+  return sampleRandom(paper, paper.length);
 };
 
 export const attemptQuestions = (db: Db, attemptId: string): Promise<Question[]> =>

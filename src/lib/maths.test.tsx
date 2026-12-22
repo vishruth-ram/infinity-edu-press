@@ -12,7 +12,7 @@ describe("Maths", () => {
   it("draws rows of a list as a table", () => {
     const out = html("Match:\nList-I | List-II\n(P) $|x|$ | (1) two\nThen choose.");
     expect(out.match(/<tr/g)).toHaveLength(2);
-    expect(out.match(/<td/g)).toHaveLength(4);
+    expect(out.match(/<t[dh][ >]/g)).toHaveLength(4);
     expect(out).toContain("Match:");
     expect(out).toContain("Then choose.");
   });
@@ -25,5 +25,13 @@ describe("Maths", () => {
 describe("Maths tables on a phone", () => {
   it("uses small, tight cells so two columns fit", () => {
     expect(html("a | b")).toContain("text-sm");
+  });
+});
+
+describe("two-list matching", () => {
+  it("gives the second column a fair share and marks the list names as headings", () => {
+    const out = html("List-I | List-II\n(P) one | (1) two");
+    expect(out.match(/<th[ >]/g)).toHaveLength(2);
+    expect(out).toContain("w-[40%]");
   });
 });
