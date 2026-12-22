@@ -48,8 +48,12 @@ const ACCENTS: Record<string, string> = {
   "\u0307": "\\dot", "\u0308": "\\ddot", "\u0303": "\\tilde",
 };
 
+// Symbols Word writes that the maths font has no shape for.
+const tidy = (text: string): string =>
+  text.replace(/′/g, "'").replace(/″/g, "''").replace(/‴/g, "'''").replace(/[\u200B\u2061-\u2064]/g, "");
+
 const escapeText = (text: string): string =>
-  text.replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ");
+  tidy(text).replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ").replace(/[\u00A0\u2000-\u200A]/g, "\\ ");
 
 const delimiter = (char: string): string => {
   if (char === "") return ".";

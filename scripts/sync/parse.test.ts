@@ -76,6 +76,11 @@ describe("parseDocx", () => {
     expect(question.options).toEqual(["one", "two", "three", "four"]);
   });
 
+  it("ignores an empty $$ left behind in an answer line", () => {
+    const bytes = single({ solution: para("Q1. Because.") + para("Answer: (A) $$") });
+    expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ answer: "A", solution: "Because." });
+  });
+
   it("reads a multiple-correct answer", () => {
     const bytes = single({ type: "One or more correct", key: "A, C", solution: solution(1, "AC") });
     expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ type: "multiple", answer: "A,C" });

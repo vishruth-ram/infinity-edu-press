@@ -35,6 +35,7 @@ describe("ommlToLatex", () => {
     ["function", `<m:func><m:fName>${r("sin")}</m:fName>${e("x")}</m:func>`, "\\sin{x}"],
     ["limit", `<m:limLow>${e("lim")}<m:lim>${r("x→0")}</m:lim></m:limLow>`, "\\lim_{x\\to 0}"],
     ["special characters", r("5%{a}"), "5\\%\\{a\\}"],
+    ["primes and odd spaces", r("f″\u2009x\u2061y‴"), "f''\\ xy'''"],
     ["empty equation", "", ""],
   ])("converts a %s", (_name, xml, expected) => {
     expect(latex(xml)).toBe(expected);

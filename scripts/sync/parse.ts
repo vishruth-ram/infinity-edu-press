@@ -25,7 +25,8 @@ const readLine = (paragraph: XmlNode, equations: Equation[]): Line => {
     if (pending?.latex) text += `\x00${equations.push(pending) - 1}\x00`;
     pending = null;
   };
-  const addText = (value: string) => {
+  const addText = (raw: string) => {
+    const value = raw.replace(/(^|\s)\$\$(?=\s|$)/g, "$1"); // an empty equation typed as text
     if (value.includes("$")) problem ??= "literal dollar";
     flush();
     text += value;
