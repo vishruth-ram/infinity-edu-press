@@ -9,6 +9,7 @@ import { chapterReport, listTests, profileFor, testDetail } from "./reports";
 const NOW = new Date("2026-12-14T06:00:00Z");
 const bank: Question[] = Array.from({ length: 40 }, (_, i) => ({
   id: `R-${i}`, volume: "T", chapter: i % 2 ? "Algebra" : "Calculus", level: 1,
+  type: "single" as const,
   text: `q${i}`, options: ["a", "b"], answer: "a", solution: "because", flags: [],
 }));
 

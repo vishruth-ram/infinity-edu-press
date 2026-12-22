@@ -25,8 +25,8 @@ describe("unlockedLevels", () => {
     expect(unlockedLevels({ 1: { correct: 8, total: 10 }, 2: { correct: 5, total: 10 } })).toBe(2);
   });
 
-  it("caps at 5 levels", () => {
+  it("caps at 4 levels", () => {
     const passed = { correct: 10, total: 10 };
-    expect(unlockedLevels({ 1: passed, 2: passed, 3: passed, 4: passed, 5: passed })).toBe(5);
+    expect(unlockedLevels({ 1: passed, 2: passed, 3: passed, 4: passed, 5: passed })).toBe(4);
   });
 });

@@ -3,6 +3,7 @@ import { canStartMock, istMonth, MAX_QUESTIONS_PER_SESSION } from "../lib/entitl
 import { scoreAnswers, type AnswerResult } from "../lib/scoring";
 import { sampleRandom, type Rng } from "../lib/sample";
 import type { Db } from "../db";
+import { gradeAnswer } from "../lib/grade";
 import type { ServiceError } from "./practice";
 
 export const MOCK_QUESTION_COUNT = 30;
@@ -69,8 +70,7 @@ export const submitMock = async (
   );
   const review = served.map((row) => {
     const question = bank.find((q) => q.id === row.question_id);
-    const result: AnswerResult =
-      row.selected === null ? "unanswered" : question?.answer === row.selected ? "correct" : "wrong";
+    const result: AnswerResult = question ? gradeAnswer(question, row.selected) : "unanswered";
     return { questionId: row.question_id, result };
   });
   const score = scoreAnswers(review.map((r) => r.result));

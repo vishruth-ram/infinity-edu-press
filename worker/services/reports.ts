@@ -3,6 +3,7 @@ import { questionsLeftToday } from "../lib/entitlements";
 import { unlockedLevels } from "../lib/levels";
 import { scoreAnswers, type AnswerResult } from "../lib/scoring";
 import type { Db } from "../db";
+import { gradeAnswer } from "../lib/grade";
 import { progressFor } from "./practice";
 
 // Read-only views of a student's own data. The MCP tools use these, so the rules
@@ -112,8 +113,7 @@ export const testDetail = async (
     const question = bank.find((q) => q.id === row.question_id);
     const base = { questionId: row.question_id, chapter: question?.chapter ?? "Unknown", text: question?.text ?? "", yourAnswer: row.selected };
     if (summary.kind === "practice" && row.result === null) return { ...base, result: "not_answered_yet" };
-    const result: AnswerResult =
-      row.selected === null ? "unanswered" : question?.answer === row.selected ? "correct" : "wrong";
+    const result: AnswerResult = question ? gradeAnswer(question, row.selected) : "unanswered";
     return { ...base, result, correctAnswer: question?.answer, solution: question?.solution };
   });
   const score = summary.score ?? scoreAnswers(questions.filter((q) => q.result !== "not_answered_yet").map((q) => q.result as AnswerResult));

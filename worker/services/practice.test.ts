@@ -11,6 +11,7 @@ const makeBank = (perLevel: number): Question[] =>
       volume: "Test",
       chapter: "Algebra",
       level,
+      type: "single",
       text: `question ${level}-${i}`,
       options: ["a", "b"],
       answer: "a",

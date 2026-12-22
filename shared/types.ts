@@ -3,6 +3,7 @@ export type Question = {
   volume: string;
   chapter: string;
   level: number;
+  type: "single" | "multiple" | "numerical";
   text: string;
   options: string[] | null;
   answer: string;

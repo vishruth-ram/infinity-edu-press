@@ -2,6 +2,8 @@ import type { Question, PublicQuestion, Plan } from "../../shared/types";
 import { canAccessLevel, questionsLeftToday, MAX_QUESTIONS_PER_SESSION } from "../lib/entitlements";
 import { sampleRandom, type Rng } from "../lib/sample";
 import type { Db } from "../db";
+import { gradeAnswer } from "../lib/grade";
+import type { AnswerResult } from "../lib/scoring";
 
 export type ServiceError = { status: number; error: string };
 export const isServiceError = (value: unknown): value is ServiceError =>
@@ -56,7 +58,6 @@ export const startPractice = async (
   return { attemptId, questions: picked.map(toPublic) };
 };
 
-export type AnswerResult = "correct" | "wrong" | "unanswered";
 export type AnswerOutcome =
   | { result: AnswerResult; answer: string; solution: string }
   | { recorded: true };
@@ -86,8 +87,7 @@ export const answerQuestion = async (
   const question = bank.find((q) => q.id === input.questionId);
   if (!question) return { status: 404, error: "question_not_found" };
 
-  const result: AnswerResult =
-    input.selected === null ? "unanswered" : input.selected === question.answer ? "correct" : "wrong";
+  const result = gradeAnswer(question, input.selected);
 
   if (attempt.kind === "mock") {
     await db.run("UPDATE attempt_answers SET selected = ? WHERE attempt_id = ? AND question_id = ?", [

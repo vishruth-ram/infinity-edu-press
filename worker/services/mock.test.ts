@@ -15,6 +15,7 @@ const bank: Question[] = Array.from({ length: 40 }, (_, i) => ({
   volume: "Test",
   chapter: i % 2 ? "Algebra" : "Calculus",
   level: 1,
+  type: "single",
   text: `q${i}`,
   options: ["a", "b"],
   answer: "a",

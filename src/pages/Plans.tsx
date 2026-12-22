@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, type ApiError } from "../lib/api";
+import { LEVELS_PER_CHAPTER } from "../../worker/lib/levels";
 
 export const Plans = ({ plan }: { plan: "free" | "paid" }) => {
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export const Plans = ({ plan }: { plan: "free" | "paid" }) => {
         <h2 className="text-xl font-semibold">Paid</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           <li>Unlimited questions</li>
-          <li>All 5 levels per chapter</li>
+          <li>All {LEVELS_PER_CHAPTER} levels per chapter</li>
           <li>Unlimited mock tests</li>
           <li>AI helper (coming soon)</li>
         </ul>

@@ -1,4 +1,4 @@
-export const LEVELS_PER_CHAPTER = 5;
+export const LEVELS_PER_CHAPTER = 4;
 export const LEVEL_PASS_RATIO = 0.7;
 export const LEVEL_MIN_ANSWERS = 10;
 
