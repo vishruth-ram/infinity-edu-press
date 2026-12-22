@@ -45,15 +45,15 @@ export const Mock = () => {
     setResult(data);
   };
 
-  if (result) return <section className="rounded-lg bg-white p-4 shadow-sm"><h2 className="text-xl font-semibold">Mock score: {result.score}</h2></section>;
+  if (result) return <section className="rounded-lg bg-surface p-4 shadow-sm"><h2 className="text-xl font-semibold">Mock score: {result.score}</h2></section>;
 
   if (!started) {
     return (
-      <section className="rounded-lg bg-white p-4 shadow-sm">
+      <section className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">Mock test</h2>
-        <p className="mt-2 text-sm text-slate-600">30 random questions from all chapters. Correct +4, wrong −1, unanswered 0.</p>
+        <p className="mt-2 text-sm text-muted">30 random questions from all chapters. Correct +4, wrong −1, unanswered 0.</p>
         <button onClick={begin} className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white">Start mock</button>
-        {error && <p className="mt-3 text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-red-600 dark:text-red-400">{error}</p>}
       </section>
     );
   }
@@ -63,13 +63,13 @@ export const Mock = () => {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between rounded bg-white p-3 shadow-sm">
+      <div className="flex items-center justify-between rounded bg-surface p-3 shadow-sm">
         <span className="font-mono text-lg">{minutes}:{seconds}</span>
         <button onClick={submit} className="rounded bg-indigo-600 px-3 py-1 text-white">Submit</button>
       </div>
       {started.questions.map((q, i) => (
-        <div key={q.id} className="rounded bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">Q{i + 1}</p>
+        <div key={q.id} className="rounded bg-surface p-4 shadow-sm">
+          <p className="text-sm text-muted">Q{i + 1}</p>
           <div><Maths text={q.text} /></div>
           <div className="mt-2 space-y-1">
             {(q.options ?? []).map((option) => (

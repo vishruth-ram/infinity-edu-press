@@ -36,12 +36,12 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
 
   if (!session) {
     return (
-      <section className="rounded-lg bg-white p-4 shadow-sm">
+      <section className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">{decodeURIComponent(chapter)} · Level {level}</h2>
-        <p className="mt-2 text-sm text-slate-600">How many questions?</p>
+        <p className="mt-2 text-sm text-muted">How many questions?</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {PRESETS.map((n) => (
-            <button key={n} onClick={() => setCount(n)} className={`rounded px-3 py-1 ${count === n ? "bg-indigo-600 text-white" : "bg-slate-200"}`}>
+            <button key={n} onClick={() => setCount(n)} className={`rounded px-3 py-1 ${count === n ? "bg-indigo-600 text-white" : "bg-soft"}`}>
               {n}
             </button>
           ))}
@@ -51,13 +51,13 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
             max={50}
             value={count}
             onChange={(e) => setCount(Math.min(50, Math.max(1, Number(e.target.value) || 1)))}
-            className="w-20 rounded border px-2 py-1"
+            className="w-20 rounded border border-line px-2 py-1"
             aria-label="Custom number of questions"
           />
         </div>
-        {me.questionsLeftToday !== null && <p className="mt-3 text-sm text-slate-500">{me.questionsLeftToday} free questions left today.</p>}
+        {me.questionsLeftToday !== null && <p className="mt-3 text-sm text-muted">{me.questionsLeftToday} free questions left today.</p>}
         <button onClick={start} className="mt-4 rounded bg-indigo-600 px-4 py-2 font-semibold text-white">Start</button>
-        {error && <p className="mt-3 text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-red-600 dark:text-red-400">{error}</p>}
       </section>
     );
   }
@@ -65,7 +65,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
   const question = session.questions[index];
   if (!question) {
     return (
-      <section className="rounded-lg bg-white p-4 shadow-sm">
+      <section className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">Done!</h2>
         <p className="mt-2">You got {score.correct} of {score.answered} right.</p>
         <button onClick={() => setSession(null)} className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white">Practise again</button>
@@ -89,8 +89,8 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
   };
 
   return (
-    <section className="rounded-lg bg-white p-4 shadow-sm">
-      <p className="text-sm text-slate-500">Question {index + 1} of {session.questions.length}</p>
+    <section className="rounded-lg bg-surface p-4 shadow-sm">
+      <p className="text-sm text-muted">Question {index + 1} of {session.questions.length}</p>
       <div className="mt-2 text-lg"><Maths text={question.text} /></div>
       <ul className="mt-4 space-y-2">
         {(question.options ?? []).map((option) => (
@@ -98,7 +98,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
             <button
               disabled={feedback !== null}
               onClick={() => setSelected(option)}
-              className={`w-full rounded border px-3 py-2 text-left ${selected === option ? "border-indigo-600 bg-indigo-50" : "border-slate-300"}`}
+              className={`w-full rounded border px-3 py-2 text-left ${selected === option ? "border-accent bg-accent-soft" : "border-line"}`}
             >
               <Maths text={option} />
             </button>
@@ -111,7 +111,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
         </button>
       )}
       {feedback && (
-        <div className="mt-4 rounded bg-slate-100 p-3">
+        <div className="mt-4 rounded bg-soft p-3">
           <p className="font-semibold">{feedback.result === "correct" ? "Correct! +4" : `Not quite. Answer: ${feedback.answer}`}</p>
           <div className="mt-2 text-sm"><Maths text={feedback.solution} /></div>
           <button onClick={next} className="mt-3 rounded bg-indigo-600 px-4 py-2 text-white">Next</button>

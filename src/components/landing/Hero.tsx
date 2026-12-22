@@ -24,7 +24,7 @@ const delay = (seconds: number) => ({ "--delay": `${seconds}s` }) as CSSProperti
 export const Hero = () => (
   <section onPointerMove={follow} className="relative px-5 py-44 text-center lg:py-40">
     <div className="relative z-20 mx-auto flex max-w-xl flex-col items-center gap-5">
-      <p className="rise rounded-full border border-ink/15 bg-white px-4 py-1.5 text-sm font-medium">For JEE Main and Advanced</p>
+      <p className="rise rounded-full border border-ink/15 bg-surface px-4 py-1.5 text-sm font-medium">For JEE Main and Advanced</p>
       <h1 className="rise font-display text-[2.75rem] leading-[0.98] font-extrabold tracking-tight text-balance sm:text-7xl" style={delay(0.1)}>
         Level up your JEE maths
       </h1>
@@ -32,9 +32,9 @@ export const Hero = () => (
         Practise by chapter, unlock harder levels, sit timed mock tests, and see the solution once you answer.
       </p>
       <div className="rise flex flex-col items-center gap-3" style={delay(0.3)}>
-        <a href="/api/auth/google" className="cta flex items-center gap-3 rounded-full border-2 border-ink bg-lime py-2 pr-2 pl-6 font-semibold shadow-[0_4px_0_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-offset-4">
+        <a href="/api/auth/google" className="cta flex items-center gap-3 rounded-full border-2 border-night bg-lime text-night py-2 pr-2 pl-6 font-semibold shadow-[0_4px_0_var(--color-night)] focus-visible:outline-2 focus-visible:outline-offset-4">
           Start free with Google
-          <span aria-hidden="true" className="cta-dot grid size-9 place-items-center rounded-full bg-ink text-white">→</span>
+          <span aria-hidden="true" className="cta-dot grid size-9 place-items-center rounded-full bg-night text-white">→</span>
         </a>
         <a href="#try" className="text-sm font-medium underline underline-offset-4">Try a question first</a>
       </div>

@@ -10,7 +10,7 @@ export const LevelLadder = () => {
   const unlocked = passed ? 2 : 1;
 
   return (
-    <section id="levels" aria-labelledby="levels-heading" className="scroll-mt-14 rounded-3xl bg-frame p-6 text-white sm:p-10">
+    <section id="levels" aria-labelledby="levels-heading" className="scroll-mt-14 rounded-3xl bg-panel p-6 text-white sm:p-10">
       <h2 id="levels-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Climb one level at a time</h2>
       <p className="mt-2 max-w-xl text-white/75">
         Every chapter has {LEVELS_PER_CHAPTER} levels. Score {LEVEL_PASS_RATIO * 100}% or more on at least {LEVEL_MIN_ANSWERS} answers to open the next one. Move the sliders to try it.
@@ -27,7 +27,7 @@ export const LevelLadder = () => {
         {Array.from({ length: LEVELS_PER_CHAPTER }, (_, i) => {
           const open = i + 1 <= unlocked;
           return (
-            <li key={`${i}-${open}`} style={{ height: `${40 + i * 15}%` }} className={`flex flex-1 items-start justify-center rounded-t-xl pt-3 text-sm font-bold transition-colors ${open ? "pop bg-lime text-ink" : "bg-white/12 text-white/60"}`}>
+            <li key={`${i}-${open}`} style={{ height: `${40 + i * 15}%` }} className={`flex flex-1 items-start justify-center rounded-t-xl pt-3 text-sm font-bold transition-colors ${open ? "pop bg-lime text-night" : "bg-white/12 text-white/60"}`}>
               {open ? `L${i + 1}` : `🔒 L${i + 1}`}
             </li>
           );

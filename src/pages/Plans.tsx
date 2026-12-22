@@ -16,7 +16,7 @@ export const Plans = ({ plan }: { plan: "free" | "paid" }) => {
 
   return (
     <section className="grid gap-4 sm:grid-cols-2">
-      <div className="rounded-lg bg-white p-4 shadow-sm">
+      <div className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">Free</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           <li>20 questions a day</li>
@@ -24,7 +24,7 @@ export const Plans = ({ plan }: { plan: "free" | "paid" }) => {
           <li>1 mock test a month</li>
         </ul>
       </div>
-      <div className="rounded-lg bg-white p-4 shadow-sm">
+      <div className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">Paid</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           <li>Unlimited questions</li>
@@ -33,11 +33,11 @@ export const Plans = ({ plan }: { plan: "free" | "paid" }) => {
           <li>AI helper (coming soon)</li>
         </ul>
         {plan === "paid" ? (
-          <p className="mt-4 font-semibold text-green-700">You're on the Paid plan.</p>
+          <p className="mt-4 font-semibold text-green-700 dark:text-green-400">You're on the Paid plan.</p>
         ) : (
           <button onClick={subscribe} className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white">Subscribe</button>
         )}
-        {error && <p className="mt-3 text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-red-600 dark:text-red-400">{error}</p>}
       </div>
     </section>
   );

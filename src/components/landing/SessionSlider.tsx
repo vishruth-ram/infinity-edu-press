@@ -12,7 +12,7 @@ export const SessionSlider = () => {
       <p key={count} aria-hidden="true" className="pop mt-4 font-display text-8xl font-extrabold tabular-nums">{count}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         {PRESETS.map((n) => (
-          <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)} className={`rounded-full border-2 border-ink px-4 py-1.5 text-sm font-semibold transition-colors ${count === n ? "bg-ink text-white" : "bg-white hover:bg-lime"}`}>{n}</button>
+          <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)} className={`rounded-full border-2 border-edge px-4 py-1.5 text-sm font-semibold transition-colors ${count === n ? "bg-ink text-paper" : "bg-surface hover:bg-lime hover:text-night"}`}>{n}</button>
         ))}
       </div>
       <input aria-label="Number of questions" className="mt-5 w-full accent-ink" type="range" min={1} max={MAX_QUESTIONS_PER_SESSION} value={count} onChange={(e) => setCount(Number(e.target.value))} />

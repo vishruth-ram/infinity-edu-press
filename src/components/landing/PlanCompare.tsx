@@ -15,11 +15,11 @@ export const PlanCompare = () => (
     <p className="mt-2 text-center text-ink/70">Paid pricing is coming soon.</p>
     <table className="mx-auto mt-6 w-full max-w-3xl border-separate border-spacing-0 text-left text-sm sm:text-base">
       <thead>
-        <tr><th className="border-b-2 border-ink py-3 pr-2 font-semibold">Feature</th><th className="border-b-2 border-ink p-3 font-semibold">Free</th><th className="rounded-t-2xl bg-ink p-3 font-semibold text-lime">Paid</th></tr>
+        <tr><th className="border-b-2 border-ink py-3 pr-2 font-semibold">Feature</th><th className="border-b-2 border-ink p-3 font-semibold">Free</th><th className="rounded-t-2xl bg-panel p-3 font-semibold text-lime">Paid</th></tr>
       </thead>
       <tbody>
         {ROWS.map(([feature, free, paid]) => (
-          <tr key={feature}><th scope="row" className="border-b border-ink/10 py-3 pr-2 font-normal">{feature}</th><td className="border-b border-ink/10 p-3">{free}</td><td className="border-b border-white/15 bg-ink p-3 text-white">{paid}</td></tr>
+          <tr key={feature}><th scope="row" className="border-b border-ink/10 py-3 pr-2 font-normal">{feature}</th><td className="border-b border-ink/10 p-3">{free}</td><td className="border-b border-white/15 bg-panel p-3 text-white">{paid}</td></tr>
         ))}
       </tbody>
     </table>

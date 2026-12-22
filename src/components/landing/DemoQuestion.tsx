@@ -37,9 +37,9 @@ export const DemoQuestion = () => {
   };
 
   return (
-    <section id="try" aria-labelledby="demo-heading" className="mx-auto max-w-2xl scroll-mt-14 rounded-3xl border-2 border-ink bg-white p-6 shadow-[8px_8px_0_var(--color-lilac)] sm:p-8">
+    <section id="try" aria-labelledby="demo-heading" className="mx-auto max-w-2xl scroll-mt-14 rounded-3xl border-2 border-edge bg-surface p-6 shadow-[8px_8px_0_var(--color-lilac)] sm:p-8">
       <h2 id="demo-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Try a question</h2>
-      <p className="mt-1 text-sm text-slate-500">Question {index + 1} of {DEMOS.length}. No sign-in needed.</p>
+      <p className="mt-1 text-sm text-muted">Question {index + 1} of {DEMOS.length}. No sign-in needed.</p>
       <p key={index} className="rise mt-6 text-lg"><Maths text={demo.text} /></p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {demo.options.map((option, i) => {
@@ -47,9 +47,9 @@ export const DemoQuestion = () => {
           const style = !done
             ? "border-ink/20 hover:-translate-y-0.5 hover:border-ink hover:bg-paper"
             : isAnswer
-              ? "pop border-green-700 bg-mint/50"
+              ? "pop border-green-700 bg-mint/50 dark:bg-mint/20"
               : i === picked
-                ? "shake border-red-600 bg-coral/40"
+                ? "shake border-red-600 bg-coral/40 dark:bg-coral/20"
                 : "border-ink/10 opacity-50";
           return (
             <li key={i}>
@@ -64,7 +64,7 @@ export const DemoQuestion = () => {
         <div role="status" className="rise mt-5 rounded-xl bg-paper p-4 text-sm">
           <p className="font-semibold">{picked === demo.answer ? "Correct! ✨" : "Not quite. Here is how to do it."}</p>
           <p className="mt-1"><Maths text={demo.solution} /></p>
-          <button type="button" onClick={next} className="mt-3 rounded-full bg-ink px-4 py-2 font-semibold text-white">Next question</button>
+          <button type="button" onClick={next} className="mt-3 rounded-full bg-ink px-4 py-2 font-semibold text-paper">Next question</button>
         </div>
       )}
     </section>

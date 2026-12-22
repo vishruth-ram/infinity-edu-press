@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "./landing.css";
 
+@keyframes theme-in { from { opacity: 0; rotate: -90deg; scale: 0.5; } }
+
+/* Dark mode is chosen by data-theme on <html>, set in index.html and by the toggle. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @theme {
   --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-script: "Pacifico", cursive;
@@ -12,4 +17,34 @@
   --color-mint: #9fe3bd;
   --color-coral: #ffb4a2;
   --color-sky: #a9d8f8;
+
+  /* These flip in dark mode. */
+  --color-surface: #ffffff;
+  --color-edge: #0b1a1e;
+  --color-muted: #475569;
+  --color-soft: #e2e8f0;
+  --color-line: #cbd5e1;
+  --color-accent: #4338ca;
+  --color-accent-soft: #eef2ff;
+  --color-panel: #0f3a44;
+
+  /* Stays dark in both modes, for text on the bright colours. */
+  --color-night: #0b1a1e;
+}
+
+:root { color-scheme: light; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-frame: #050f13;
+  --color-paper: #0e1d23;
+  --color-ink: #eef3f1;
+  --color-surface: #162b33;
+  --color-edge: #5b8791;
+  --color-muted: #a3b8bd;
+  --color-soft: #25414b;
+  --color-line: #3b5b65;
+  --color-accent: #b4bcff;
+  --color-accent-soft: #2b2f66;
+  --color-panel: #154250;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes } from "react-router";
 import { api } from "./lib/api";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { Home } from "./pages/Home";
 import { Chapters } from "./pages/Chapters";
 import { Practice } from "./pages/Practice";
@@ -25,13 +26,14 @@ export const App = () => {
   return (
     <div className="mx-auto max-w-3xl p-4">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="text-xl font-bold text-indigo-700">∞ Infinity Edupress</Link>
-        <nav className="flex gap-4 text-sm">
+        <Link to="/" className="text-xl font-bold text-accent">∞ Infinity Edupress</Link>
+        <nav className="flex flex-wrap items-center gap-4 text-sm">
           <Link to="/">Chapters</Link>
           <Link to="/mock">Mock test</Link>
           <Link to="/plans">Plans</Link>
           <Link to="/connect">AI apps</Link>
-          <span className="rounded bg-slate-200 px-2 py-0.5">{me.plan === "paid" ? "Paid" : "Free"}</span>
+          <span className="rounded bg-soft px-2 py-0.5">{me.plan === "paid" ? "Paid" : "Free"}</span>
+          <ThemeToggle className="hover:bg-soft" />
         </nav>
       </header>
       <Routes>

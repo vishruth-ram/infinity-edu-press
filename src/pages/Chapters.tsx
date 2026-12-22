@@ -15,13 +15,13 @@ export const Chapters = ({ me }: { me: Me }) => {
   return (
     <section>
       <h2 className="mb-2 text-2xl font-semibold">Chapters</h2>
-      <p className="mb-4 text-sm text-slate-600">
+      <p className="mb-4 text-sm text-muted">
         {me.questionsLeftToday === null ? "Unlimited questions today." : `${me.questionsLeftToday} free questions left today.`}
       </p>
       {!chapters && <p>Loading chapters…</p>}
       <ul className="space-y-3">
         {chapters?.map((c) => (
-          <li key={c.chapter} className="rounded-lg bg-white p-4 shadow-sm">
+          <li key={c.chapter} className="rounded-lg bg-surface p-4 shadow-sm">
             <h3 className="font-semibold">{c.chapter}</h3>
             <div className="mt-2 flex flex-wrap gap-2">
               {c.levels.map((level) => {
@@ -31,7 +31,7 @@ export const Chapters = ({ me }: { me: Me }) => {
                     Level {level}
                   </Link>
                 ) : (
-                  <span key={level} className="rounded bg-slate-200 px-3 py-1 text-sm text-slate-500">
+                  <span key={level} className="rounded bg-soft px-3 py-1 text-sm text-muted">
                     Level {level} 🔒
                   </span>
                 );

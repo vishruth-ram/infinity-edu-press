@@ -23,7 +23,7 @@ export const Home = () => (
           <Reveal><PlanCompare /></Reveal>
           <Reveal><Faq /></Reveal>
           <Reveal>
-            <section aria-labelledby="start-heading" className="flex flex-col items-center gap-5 rounded-3xl border-2 border-ink bg-lime px-5 py-14 text-center">
+            <section aria-labelledby="start-heading" className="flex flex-col items-center gap-5 rounded-3xl border-2 border-night bg-lime text-night px-5 py-14 text-center">
               <h2 id="start-heading" className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Your first level is waiting</h2>
               <SignInButtons />
             </section>

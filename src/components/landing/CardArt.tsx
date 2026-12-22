@@ -1,6 +1,6 @@
 // Original maths drawings for the floating cards. Decorative: the card caption carries the meaning.
 const Frame = ({ fill, children }: { fill: string; children: React.ReactNode }) => (
-  <svg viewBox="0 0 120 120" className="block w-full rounded-xl" style={{ background: fill }} aria-hidden="true" fill="none" stroke="var(--color-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+  <svg viewBox="0 0 120 120" className="block w-full rounded-xl" style={{ background: fill }} aria-hidden="true" fill="none" stroke="var(--color-night)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
     {children}
   </svg>
 );
@@ -21,7 +21,7 @@ export const CircleArt = () => (
       <path d="M60 60L87 33" strokeWidth="5" />
       <circle cx="87" cy="33" r="8" fill="var(--color-coral)" />
     </g>
-    <circle cx="60" cy="60" r="4" fill="var(--color-ink)" />
+    <circle cx="60" cy="60" r="4" fill="var(--color-night)" />
   </Frame>
 );
 
@@ -45,6 +45,6 @@ export const ClockArt = () => (
 export const IntegralArt = () => (
   <Frame fill="var(--color-lime)">
     <path className="draw" pathLength="100" d="M74 20C52 16 60 46 60 60C60 74 68 104 46 100" strokeWidth="7" />
-    <text className="bob" x="80" y="72" fill="var(--color-ink)" stroke="none" fontSize="30" fontStyle="italic" fontFamily="serif">dx</text>
+    <text className="bob" x="80" y="72" fill="var(--color-night)" stroke="none" fontSize="30" fontStyle="italic" fontFamily="serif">dx</text>
   </Frame>
 );

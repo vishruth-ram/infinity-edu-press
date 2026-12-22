@@ -16,9 +16,9 @@ body:has(.landing) { background: var(--color-frame); }
   .orbit-card {
     display: block;
     rotate: var(--tilt);
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     border-radius: 1rem;
-    background: white;
+    background: var(--color-surface);
     padding: 0.4rem;
     box-shadow: 0 14px 28px -14px rgb(11 26 30 / 0.45);
     transition: rotate 0.25s, scale 0.25s;
