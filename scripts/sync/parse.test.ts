@@ -144,3 +144,33 @@ describe("parseDocx", () => {
     expect(reason(bytes)).toBe(expected);
   });
 });
+
+describe("answers as the real files write them", () => {
+  const parsed = (parts: Parameters<typeof single>[0]) => parseDocx(single(parts), "Algebra").questions[0];
+
+  it("trims a garbled typed value from the solution's answer line", () => {
+    expect(parsed({ key: "D", solution: solution(1, "(D) ${1}{6}$") })).toMatchObject({ answer: "D", solution: "Because." });
+    expect(reason(single({ key: "A", solution: solution(1, "(D) ${1}{6}$") }))).toBe("answer mismatch");
+    expect(parsed({ solution: solution(1, "0.67 (exact $$)") })).toMatchObject({ solution: "Because." });
+  });
+
+  it("reads a letter followed by the value", () => {
+    expect(parsed({ key: "B) 7", solution: solution(1, "B") })).toMatchObject({ answer: "B" });
+    expect(parsed({ key: "C (I→R, II→Q)", solution: solution(1, "C") })).toMatchObject({ answer: "C" });
+  });
+
+  it("does not guess from a number in brackets", () => {
+    expect(reason(single({ key: "(2) 1" }))).toBe("bad answer");
+  });
+});
+
+describe("a bracketed letter followed by its value", () => {
+  it("takes the letter", () => {
+    const bytes = single({ key: "(D) ${1}{6}$", solution: solution(1, "(D) ${1}{6}$") });
+    expect(parseDocx(bytes, "Algebra").questions[0]).toMatchObject({ answer: "D" });
+  });
+
+  it("does not choose between two letters", () => {
+    expect(reason(single({ key: "(A) or (C)" }))).toBe("bad answer");
+  });
+});

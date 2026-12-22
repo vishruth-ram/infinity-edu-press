@@ -49,3 +49,11 @@ describe("ommlToLatex", () => {
     expect(() => latex(`<m:phant>${e("x")}</m:phant>`)).toThrow(UnsupportedMath);
   });
 });
+
+describe("conjugate bars", () => {
+  it("reads either overline character as a line over the letter", () => {
+    for (const char of ["‾", "¯"]) {
+      expect(latex(`<m:acc><m:accPr><m:chr m:val="${char}"/></m:accPr><m:e><m:r><m:t>z</m:t></m:r></m:e></m:acc>`)).toBe("\\overline{z}");
+    }
+  });
+});

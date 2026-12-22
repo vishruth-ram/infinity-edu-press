@@ -44,7 +44,7 @@ const OPERATORS: Record<string, string> = {
   "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap",
 };
 const ACCENTS: Record<string, string> = {
-  "\u0302": "\\hat", "\u20D7": "\\vec", "→": "\\vec", "\u0304": "\\bar", "\u0305": "\\overline",
+  "\u0302": "\\hat", "\u20D7": "\\vec", "→": "\\vec", "\u0304": "\\bar", "\u0305": "\\overline", "‾": "\\overline", "¯": "\\overline",
   "\u0307": "\\dot", "\u0308": "\\ddot", "\u0303": "\\tilde",
 };
 

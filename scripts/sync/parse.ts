@@ -142,11 +142,21 @@ const normalizeAnswer = (raw: string, type: Question["type"]): string | null => 
     const value = bare.replace(/[{}\s]/g, "").replace(/^\((.*)\)$/, "$1").replace(/−/g, "-");
     return /^-?\d+(\.\d+)?$/.test(value) ? value : null;
   }
-  const letters = bare.replace(/and|[()\s,&{}\\]/g, "");
+  // "B) 7" or "C (I→R, ...)": the letter comes first and the rest repeats the option.
+  const lead = type === "multiple" || /.\([A-D]\)/.test(bare) ? null : bare.match(/^(?:\(([A-D])\)\s+|([A-D])(?:\)\s*|\s+(?=\()))/);
+  const letters = (lead ? (lead[1] ?? lead[2]) : bare).replace(/and|[()\s,&{}\\]/g, "");
   if (!/^[A-D]+$/.test(letters)) return null;
   const unique = [...new Set(letters)].sort();
   if (type !== "multiple" && unique.length !== 1) return null;
   return unique.join(",");
+};
+
+// A solution's "Answer:" line only repeats the key, and the app never shows it. Where its
+// typed value is garbled, keep just the letter so it can still be checked against the key.
+const trimAnswerLine = (line: Line): Line => {
+  if (line.problem !== "literal dollar" || !ANSWER_LINE.test(line.text)) return line;
+  const letter = line.text.match(/^Answer\s*:\s*\(([A-D])\)/i)?.[1];
+  return { text: letter ? `Answer: (${letter})` : "", style: line.style, problem: undefined };
 };
 
 export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
@@ -243,7 +253,7 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
 
   for (const draft of drafts) {
     const skip = (reason: string) => skipped.push({ n: draft.n, reason });
-    const solutionLines = solutions.get(draft.n) ?? [];
+    const solutionLines = (solutions.get(draft.n) ?? []).map(trimAnswerLine);
     const problem = [...draft.context, ...draft.lines, ...solutionLines].find((l) => l.problem)?.problem;
     if (problem) { skip(problem); continue; }
     if (count.get(draft.n)! > 1) { skip("duplicate number"); continue; }
