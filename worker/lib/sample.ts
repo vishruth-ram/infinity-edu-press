@@ -9,7 +9,3 @@ export const sampleRandom = <T>(items: readonly T[], n: number, rng: Rng = Math.
   }
   return copy.slice(0, Math.max(0, Math.min(n, copy.length)));
 };
-
-// Splits a chapter's questions (in order) into equal levels 1..levelCount.
-export const levelFor = (index: number, total: number, levelCount = 5): number =>
-  Math.min(levelCount, Math.floor((index * levelCount) / total) + 1);

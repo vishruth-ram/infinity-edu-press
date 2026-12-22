@@ -68,6 +68,6 @@ describe("reports", () => {
   });
 
   it("reports the unlocked level per chapter", async () => {
-    expect(await chapterReport(db, ["Algebra"], "u1")).toEqual([{ chapter: "Algebra", unlockedLevel: 1, levels: {} }]);
+    expect(await chapterReport(db, [{ chapter: "Algebra", levels: [1, 2] }], "u1")).toEqual([{ chapter: "Algebra", unlockedLevel: 1, levels: {} }]);
   });
 });

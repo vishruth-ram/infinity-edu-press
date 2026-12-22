@@ -27,6 +27,8 @@ export const startMock = async (
   );
   if (!canStartMock(plan, usage?.mocks_started ?? 0)) return { status: 403, error: "mock_limit_reached" };
 
+  if (bank.length === 0) return { status: 404, error: "no_questions" };
+
   const picked = sampleRandom(bank, Math.min(MOCK_QUESTION_COUNT, MAX_QUESTIONS_PER_SESSION), rng);
   const attemptId = newId();
   await db.run("INSERT INTO attempts (id, user_id, kind, started_at) VALUES (?, ?, 'mock', ?)", [

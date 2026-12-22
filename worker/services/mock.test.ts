@@ -80,3 +80,12 @@ describe("mocks", () => {
     });
   });
 });
+
+describe("an empty bank", () => {
+  it("does not use up the month's free mock", async () => {
+    const { db } = createTestDb();
+    await db.run("INSERT INTO users (id, email) VALUES ('u1', 'u1@example.com')");
+    expect(await startMock(db, [], "u1", "free", NOW, () => 0.3, newId)).toEqual({ status: 404, error: "no_questions" });
+    expect(isServiceError(await startMock(db, bank, "u1", "free", NOW, () => 0.3, newId))).toBe(false);
+  });
+});

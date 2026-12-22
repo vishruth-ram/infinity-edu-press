@@ -3,6 +3,7 @@ import { questionsLeftToday } from "../lib/entitlements";
 import { unlockedLevels } from "../lib/levels";
 import { scoreAnswers, type AnswerResult } from "../lib/scoring";
 import type { Db } from "../db";
+import type { ChapterLevels } from "../bank";
 import { gradeAnswer } from "../lib/grade";
 import { progressFor } from "./practice";
 
@@ -120,10 +121,10 @@ export const testDetail = async (
   return { ...summary, score, questions };
 };
 
-export const chapterReport = async (db: Db, chapters: readonly string[], userId: string) => {
+export const chapterReport = async (db: Db, chapters: readonly ChapterLevels[], userId: string) => {
   const progress = await progressFor(db, userId);
-  return chapters.map((chapter) => {
+  return chapters.map(({ chapter, levels: available }) => {
     const levels = progress.find((p) => p.chapter === chapter)?.levels ?? {};
-    return { chapter, unlockedLevel: unlockedLevels(levels), levels };
+    return { chapter, unlockedLevel: unlockedLevels(levels, available), levels };
   });
 };

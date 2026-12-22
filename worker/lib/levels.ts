@@ -7,13 +7,15 @@ export type LevelStats = { correct: number; total: number };
 export const isLevelPassed = ({ correct, total }: LevelStats): boolean =>
   total >= LEVEL_MIN_ANSWERS && correct / total >= LEVEL_PASS_RATIO;
 
-// Level 1 is always open. Level N+1 opens once Level N is passed.
-export const unlockedLevels = (statsByLevel: Record<number, LevelStats>): number => {
-  let unlocked = 1;
-  while (unlocked < LEVELS_PER_CHAPTER) {
+const ALL_LEVELS = Array.from({ length: LEVELS_PER_CHAPTER }, (_, i) => i + 1);
+
+// The chapter's first level is always open. Each pass opens the next level it has questions for.
+export const unlockedLevels = (statsByLevel: Record<number, LevelStats>, available: readonly number[] = ALL_LEVELS): number => {
+  let unlocked = available[0] ?? 1;
+  for (const next of available.slice(1)) {
     const previous = statsByLevel[unlocked];
     if (!previous || !isLevelPassed(previous)) break;
-    unlocked += 1;
+    unlocked = next;
   }
   return unlocked;
 };

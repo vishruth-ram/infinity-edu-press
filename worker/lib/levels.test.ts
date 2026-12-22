@@ -30,3 +30,15 @@ describe("unlockedLevels", () => {
     expect(unlockedLevels({ 1: passed, 2: passed, 3: passed, 4: passed, 5: passed })).toBe(4);
   });
 });
+
+describe("unlockedLevels with gaps", () => {
+  const passed = { correct: 10, total: 10 };
+
+  it("skips a level the chapter has no questions for", () => {
+    expect(unlockedLevels({ 1: passed }, [1, 3, 4])).toBe(3);
+  });
+
+  it("opens the first level the chapter does have", () => {
+    expect(unlockedLevels({}, [2, 3])).toBe(2);
+  });
+});

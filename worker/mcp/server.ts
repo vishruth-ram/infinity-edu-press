@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { allQuestions, chaptersOf } from "../bank";
+import { attemptQuestions, chapterLevels } from "../bank";
 import { d1Db } from "../db-d1";
 import type { Db } from "../db";
 import type { Env } from "../env";
@@ -55,7 +55,7 @@ export const buildServer = (db: Db, userId: string, userName: string | null, now
       annotations: readOnly,
     },
     async ({ testId }) => {
-      const detail = await testDetail(db, allQuestions, userId, testId);
+      const detail = await testDetail(db, await attemptQuestions(db, testId), userId, testId);
       return detail ? asText(detail) : failure("No test with that id was found for this student.");
     },
   );
@@ -69,7 +69,7 @@ export const buildServer = (db: Db, userId: string, userName: string | null, now
       inputSchema: z.object({}),
       annotations: readOnly,
     },
-    async () => asText(await chapterReport(db, chaptersOf(allQuestions), userId)),
+    async () => asText(await chapterReport(db, await chapterLevels(db), userId)),
   );
 
   return server;

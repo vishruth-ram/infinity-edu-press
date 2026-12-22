@@ -1,32 +1,48 @@
 import type { Question } from "../shared/types";
-import { levelFor } from "./lib/sample";
+import type { Db } from "./db";
 
-type RawQuestion = Omit<Question, "level" | "type">;
+// Reads the question bank that the Drive sync keeps in D1. Retired questions are only
+// visible to the attempts that were already served them.
 
-// All question JSON files are bundled into the Worker at build time.
-const files = import.meta.glob<RawQuestion[]>("../data/questions/*.json", {
-  eager: true,
-  import: "default",
-});
-
-// Levels are not in the source files yet. Each chapter's questions, sorted by id,
-// are split into five equal levels. Once the bank has real difficulty tags, use them.
-export const withLevels = (raw: readonly RawQuestion[]): Question[] => {
-  const byChapter = new Map<string, RawQuestion[]>();
-  for (const question of raw) {
-    byChapter.set(question.chapter, [...(byChapter.get(question.chapter) ?? []), question]);
-  }
-  const leveled: Question[] = [];
-  for (const questions of byChapter.values()) {
-    const sorted = [...questions].sort((a, b) => a.id.localeCompare(b.id));
-    sorted.forEach((question, index) => {
-      leveled.push({ ...question, type: "single", level: levelFor(index, sorted.length) });
-    });
-  }
-  return leveled;
+type BankRow = {
+  id: string;
+  chapter: string;
+  level: number;
+  type: Question["type"];
+  text: string;
+  options: string | null;
+  answer: string;
+  solution: string;
 };
 
-export const allQuestions: readonly Question[] = withLevels(Object.values(files).flat());
+const COLUMNS = "q.id, q.chapter, q.level, q.type, q.text, q.options, q.answer, q.solution";
 
-export const chaptersOf = (questions: readonly Question[]): string[] =>
-  [...new Set(questions.map((q) => q.chapter))].sort();
+const toQuestion = (row: BankRow): Question => ({
+  ...row,
+  volume: "Drive",
+  options: row.options === null ? null : (JSON.parse(row.options) as string[]),
+  flags: [],
+});
+
+const select = async (db: Db, rest: string, params: unknown[]): Promise<Question[]> =>
+  (await db.all<BankRow>(`SELECT ${COLUMNS} FROM bank_questions q ${rest}`, params)).map(toQuestion);
+
+export type ChapterLevels = { chapter: string; levels: number[] };
+
+export const chapterLevels = async (db: Db): Promise<ChapterLevels[]> => {
+  const rows = await db.all<{ chapter: string; level: number }>(
+    "SELECT DISTINCT chapter, level FROM bank_questions WHERE active = 1 ORDER BY chapter, level",
+  );
+  const chapters = new Map<string, number[]>();
+  for (const row of rows) chapters.set(row.chapter, [...(chapters.get(row.chapter) ?? []), row.level]);
+  return [...chapters].map(([chapter, levels]) => ({ chapter, levels }));
+};
+
+export const poolFor = (db: Db, chapter: string, level: number): Promise<Question[]> =>
+  select(db, "WHERE q.active = 1 AND q.chapter = ? AND q.level = ?", [chapter, level]);
+
+export const randomQuestions = (db: Db, count: number): Promise<Question[]> =>
+  select(db, "WHERE q.active = 1 ORDER BY RANDOM() LIMIT ?", [count]);
+
+export const attemptQuestions = (db: Db, attemptId: string): Promise<Question[]> =>
+  select(db, "JOIN attempt_answers aa ON aa.question_id = q.id WHERE aa.attempt_id = ?", [attemptId]);

@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { d1Db } from "../db-d1";
 import type { Db } from "../db";
-import { allQuestions, chaptersOf } from "../bank";
+import { attemptQuestions, chapterLevels, poolFor, randomQuestions } from "../bank";
 import { json, readJson } from "./json";
 import { createSession, currentUser, readCookie, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
@@ -10,15 +10,11 @@ const googleConfig = (env: Env) => ({ clientId: env.GOOGLE_CLIENT_ID, clientSecr
 import { createRazorpaySubscription } from "./razorpay";
 import { planFor, applyWebhook } from "../services/billing";
 import { startPractice, answerQuestion, progressFor, isServiceError } from "../services/practice";
-import { startMock, submitMock } from "../services/mock";
+import { startMock, submitMock, MOCK_QUESTION_COUNT } from "../services/mock";
 import { unlockedLevels } from "../lib/levels";
 import { questionsLeftToday, istDay } from "../lib/entitlements";
-import type { Question } from "../../shared/types";
 
 const fail = (error: { status: number; error: string }) => json({ error: error.error }, error.status);
-
-const availableLevels = (chapter: string, bank: readonly Question[]): number[] =>
-  [...new Set(bank.filter((q) => q.chapter === chapter).map((q) => q.level))].sort();
 
 // Only same-site paths may be used after sign-in, so the login cannot send people elsewhere.
 const safeNext = (value: string | null): string | null =>
@@ -93,9 +89,9 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
 
   if (method === "GET" && path === "/api/chapters") {
     const progress = await progressFor(db, user.id);
-    const chapters = chaptersOf(allQuestions).map((chapter) => {
+    const chapters = (await chapterLevels(db)).map(({ chapter, levels }) => {
       const levelStats = progress.find((p) => p.chapter === chapter)?.levels ?? {};
-      return { chapter, levels: availableLevels(chapter, allQuestions), unlockedLevels: unlockedLevels(levelStats) };
+      return { chapter, levels, unlockedLevels: unlockedLevels(levelStats, levels) };
     });
     return json({ chapters });
   }
@@ -108,16 +104,19 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
       return json({ error: "bad_request" }, 400);
     }
     const progress = await progressFor(db, user.id);
-    const unlocked = unlockedLevels(progress.find((p) => p.chapter === body.chapter)?.levels ?? {});
+    const levels = (await chapterLevels(db)).find((c) => c.chapter === body.chapter)?.levels;
+    const unlocked = unlockedLevels(progress.find((p) => p.chapter === body.chapter)?.levels ?? {}, levels);
     if (body.level > unlocked) return json({ error: "level_locked" }, 403);
-    const result = await startPractice(db, allQuestions, user.id, plan, body, today, Math.random, undefined, now);
+    const result = await startPractice(db, await poolFor(db, body.chapter, body.level), user.id, plan, body, today, Math.random, undefined, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
   if (method === "POST" && path === "/api/attempts/answer") {
     const body = await readJson<{ attemptId: string; questionId: string; selected: string | null }>(request);
-    if (!body) return json({ error: "bad_request" }, 400);
-    const result = await answerQuestion(db, allQuestions, user.id, body);
+    if (!body || typeof body.attemptId !== "string" || (body.selected !== null && typeof body.selected !== "string")) {
+      return json({ error: "bad_request" }, 400);
+    }
+    const result = await answerQuestion(db, await attemptQuestions(db, body.attemptId), user.id, body);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
@@ -141,14 +140,14 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   }
 
   if (method === "POST" && path === "/api/mock/start") {
-    const result = await startMock(db, allQuestions, user.id, plan, now);
+    const result = await startMock(db, await randomQuestions(db, MOCK_QUESTION_COUNT), user.id, plan, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
   if (method === "POST" && path === "/api/mock/submit") {
     const body = await readJson<{ attemptId: string }>(request);
     if (!body) return json({ error: "bad_request" }, 400);
-    const result = await submitMock(db, allQuestions, user.id, body.attemptId, now);
+    const result = await submitMock(db, await attemptQuestions(db, body.attemptId), user.id, body.attemptId, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 

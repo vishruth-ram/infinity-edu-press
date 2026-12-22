@@ -1,27 +1,49 @@
-import { describe, expect, it } from "vitest";
-import { withLevels } from "./bank";
+import { beforeEach, describe, expect, it } from "vitest";
+import { attemptQuestions, chapterLevels, poolFor, randomQuestions } from "./bank";
+import type { Db } from "./db";
+import { createTestDb } from "./testing/sqlite-db";
 
-const q = (id: string, chapter = "Algebra") => ({
-  id,
-  volume: "V",
-  chapter,
-  text: "t",
-  options: null,
-  answer: "a",
-  solution: "s",
-  flags: [],
-});
+describe("question bank", () => {
+  let db: Db;
+  const add = (id: string, chapter: string, level: number, active = 1, options: string | null = '["a","b","c","d"]') =>
+    db.run(
+      `INSERT INTO bank_questions (id, chapter, level, type, text, options, answer, solution, active)
+       VALUES (?, ?, ?, 'single', ?, ?, 'A', 's', ?)`,
+      [id, chapter, level, `text ${id}`, options, active],
+    );
 
-describe("withLevels", () => {
-  it("splits each chapter into levels in id order", () => {
-    const raw = Array.from({ length: 10 }, (_, i) => q(`Q${String(i).padStart(2, "0")}`));
-    const levels = withLevels([...raw].reverse()).map((x) => [x.id, x.level]);
-    expect(levels.slice(0, 4)).toEqual([["Q00", 1], ["Q01", 1], ["Q02", 2], ["Q03", 2]]);
-    expect(levels[9]).toEqual(["Q09", 5]);
+  beforeEach(async () => {
+    ({ db } = createTestDb());
+    await add("a1", "Algebra", 1);
+    await add("a3", "Algebra", 3);
+    await add("gone", "Algebra", 1, 0);
+    await add("n1", "Numbers", 2, 1, null);
+    await add("old", "Retired", 1, 0);
   });
 
-  it("levels each chapter separately", () => {
-    const leveled = withLevels([q("A1", "Algebra"), q("C1", "Calculus")]);
-    expect(leveled.map((x) => x.level)).toEqual([1, 1]);
+  it("lists chapters and levels that still have questions", async () => {
+    expect(await chapterLevels(db)).toEqual([
+      { chapter: "Algebra", levels: [1, 3] },
+      { chapter: "Numbers", levels: [2] },
+    ]);
+  });
+
+  it("draws only active questions", async () => {
+    expect((await poolFor(db, "Algebra", 1)).map((q) => q.id)).toEqual(["a1"]);
+    const all = await randomQuestions(db, 10);
+    expect(all.map((q) => q.id).sort()).toEqual(["a1", "a3", "n1"]);
+    expect(await randomQuestions(db, 2)).toHaveLength(2);
+  });
+
+  it("turns a row back into a question", async () => {
+    expect((await poolFor(db, "Numbers", 2))[0]).toMatchObject({ options: null, type: "single", answer: "A" });
+    expect((await poolFor(db, "Algebra", 1))[0].options).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("still finds a retired question that an attempt was served", async () => {
+    await db.run("INSERT INTO users (id, email) VALUES ('u1', 'u1@example.com')");
+    await db.run("INSERT INTO attempts (id, user_id, kind, started_at) VALUES ('t', 'u1', 'mock', 'now')");
+    await db.run("INSERT INTO attempt_answers (attempt_id, question_id) VALUES ('t', 'gone')");
+    expect((await attemptQuestions(db, "t")).map((q) => q.id)).toEqual(["gone"]);
   });
 });
