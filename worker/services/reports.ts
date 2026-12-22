@@ -85,6 +85,7 @@ export type TestQuestion = {
   questionId: string;
   chapter: string;
   text: string;
+  options: string[] | null; // answers are letters, A for the first choice
   yourAnswer: string | null;
   result: AnswerResult | "not_answered_yet";
   correctAnswer?: string;
@@ -112,7 +113,7 @@ export const testDetail = async (
 
   const questions = rows.map((row): TestQuestion => {
     const question = bank.find((q) => q.id === row.question_id);
-    const base = { questionId: row.question_id, chapter: question?.chapter ?? "Unknown", text: question?.text ?? "", yourAnswer: row.selected };
+    const base = { questionId: row.question_id, chapter: question?.chapter ?? "Unknown", text: question?.text ?? "", options: question?.options ?? null, yourAnswer: row.selected };
     if (summary.kind === "practice" && row.result === null) return { ...base, result: "not_answered_yet" };
     const result: AnswerResult = question ? gradeAnswer(question, row.selected) : "unanswered";
     return { ...base, result, correctAnswer: question?.answer, solution: question?.solution };

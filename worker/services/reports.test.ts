@@ -71,3 +71,16 @@ describe("reports", () => {
     expect(await chapterReport(db, [{ chapter: "Algebra", levels: [1, 2] }], "u1")).toEqual([{ chapter: "Algebra", unlockedLevel: 1, levels: {} }]);
   });
 });
+
+describe("testDetail options", () => {
+  it("includes the choices, so an answer letter can be understood", async () => {
+    const { db } = createTestDb();
+    await db.run("INSERT INTO users (id, email) VALUES ('u9', 'u9@example.com')");
+    await db.run("INSERT INTO attempts (id, user_id, kind, chapter, level, started_at) VALUES ('t9', 'u9', 'practice', 'Algebra', 1, 'now')");
+    await db.run("INSERT INTO attempt_answers (attempt_id, question_id, selected, result) VALUES ('t9', 'q', 'B', 'wrong')");
+    const question = { id: "q", volume: "v", chapter: "Algebra", level: 1, type: "single" as const, text: "t", options: ["one", "two"], answer: "A", solution: "s", flags: [] };
+
+    const detail = await testDetail(db, [question], "u9", "t9");
+    expect(detail?.questions[0]).toMatchObject({ options: ["one", "two"], yourAnswer: "B", correctAnswer: "A" });
+  });
+});

@@ -19,6 +19,7 @@ export const Chapters = ({ me }: { me: Me }) => {
         {me.questionsLeftToday === null ? "Unlimited questions today." : `${me.questionsLeftToday} free questions left today.`}
       </p>
       {!chapters && <p>Loading chapters…</p>}
+      {chapters?.length === 0 && <p className="rounded-lg bg-surface p-4 shadow-sm">Questions are on the way.</p>}
       <ul className="space-y-3">
         {chapters?.map((c) => (
           <li key={c.chapter} className="rounded-lg bg-surface p-4 shadow-sm">

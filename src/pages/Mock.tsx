@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
+import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
 
-type PublicQuestion = { id: string; text: string; options: string[] | null };
 type Started = { attemptId: string; questions: PublicQuestion[]; durationMinutes: number };
 
 export const Mock = () => {
   const [started, setStarted] = useState<Started | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [result, setResult] = useState<{ score: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,14 +70,9 @@ export const Mock = () => {
       {started.questions.map((q, i) => (
         <div key={q.id} className="rounded bg-surface p-4 shadow-sm">
           <p className="text-sm text-muted">Q{i + 1}</p>
-          <div><Maths text={q.text} /></div>
-          <div className="mt-2 space-y-1">
-            {(q.options ?? []).map((option) => (
-              <label key={option} className="flex items-center gap-2">
-                <input type="radio" name={q.id} checked={answers[q.id] === option} onChange={() => setAnswers((a) => ({ ...a, [q.id]: option }))} />
-                <Maths text={option} />
-              </label>
-            ))}
+          <div className="overflow-x-auto whitespace-pre-line"><Maths text={q.text} /></div>
+          <div className="mt-2">
+            <AnswerInput question={q} value={answers[q.id] ?? null} onChange={(value) => setAnswers((a) => ({ ...a, [q.id]: value }))} />
           </div>
         </div>
       ))}

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
+import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
 import type { Me } from "../App";
 
-type PublicQuestion = { id: string; text: string; options: string[] | null };
 type Feedback = { result: "correct" | "wrong" | "unanswered"; answer: string; solution: string };
 const PRESETS = [5, 10, 20, 30];
 
@@ -91,20 +91,10 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
   return (
     <section className="rounded-lg bg-surface p-4 shadow-sm">
       <p className="text-sm text-muted">Question {index + 1} of {session.questions.length}</p>
-      <div className="mt-2 text-lg"><Maths text={question.text} /></div>
-      <ul className="mt-4 space-y-2">
-        {(question.options ?? []).map((option) => (
-          <li key={option}>
-            <button
-              disabled={feedback !== null}
-              onClick={() => setSelected(option)}
-              className={`w-full rounded border px-3 py-2 text-left ${selected === option ? "border-accent bg-accent-soft" : "border-line"}`}
-            >
-              <Maths text={option} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-2 overflow-x-auto whitespace-pre-line text-lg"><Maths text={question.text} /></div>
+      <div className="mt-4">
+        <AnswerInput key={question.id} question={question} value={selected} onChange={setSelected} disabled={feedback !== null} />
+      </div>
       {!feedback && (
         <button onClick={answer} disabled={selected === null} className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">
           Check answer
@@ -113,7 +103,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
       {feedback && (
         <div className="mt-4 rounded bg-soft p-3">
           <p className="font-semibold">{feedback.result === "correct" ? "Correct! +4" : `Not quite. Answer: ${feedback.answer}`}</p>
-          <div className="mt-2 text-sm"><Maths text={feedback.solution} /></div>
+          <div className="mt-2 overflow-x-auto whitespace-pre-line text-sm"><Maths text={feedback.solution} /></div>
           <button onClick={next} className="mt-3 rounded bg-indigo-600 px-4 py-2 text-white">Next</button>
         </div>
       )}
