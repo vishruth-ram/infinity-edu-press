@@ -1,0 +1,160 @@
+import { XMLParser } from "fast-xml-parser";
+
+// Turns Word's equation markup (OMML) into LaTeX.
+
+export type XmlNode = Record<string, unknown>;
+
+export class UnsupportedMath extends Error {}
+
+const parser = new XMLParser({
+  preserveOrder: true,
+  ignoreAttributes: false,
+  parseTagValue: false,
+  trimValues: false,
+  maxNestedTags: 1000,
+  // A chapter file holds thousands of &amp; and &lt; entities, more than the default cap.
+  processEntities: { enabled: true, maxTotalExpansions: 1_000_000, maxExpandedLength: 10_000_000 },
+});
+
+export const parseXml = (xml: string): XmlNode[] => parser.parse(xml) as XmlNode[];
+
+export const tagOf = (node: XmlNode): string => Object.keys(node).find((key) => key !== ":@") ?? "";
+
+export const childrenOf = (node: XmlNode): XmlNode[] => {
+  const value = node[tagOf(node)];
+  return Array.isArray(value) ? (value as XmlNode[]) : [];
+};
+
+export const attributeOf = (node: XmlNode | undefined, name: string): string | undefined =>
+  (node?.[":@"] as Record<string, string> | undefined)?.[`@_${name}`];
+
+export const childOf = (node: XmlNode | undefined, tag: string): XmlNode | undefined =>
+  node && childrenOf(node).find((child) => tagOf(child) === tag);
+
+export const textOf = (node: XmlNode): string =>
+  tagOf(node) === "#text" ? String(node["#text"]) : childrenOf(node).map(textOf).join("");
+
+// Reads a setting such as <m:begChr m:val="["/> from an element's properties.
+const setting = (node: XmlNode, properties: string, name: string): string | undefined =>
+  attributeOf(childOf(childOf(node, properties), name), "m:val");
+
+const FUNCTIONS = new Set("sin cos tan cot sec csc sinh cosh tanh coth log ln exp lim max min det gcd".split(" "));
+const OPERATORS: Record<string, string> = {
+  "∫": "\\int", "∬": "\\iint", "∭": "\\iiint", "∮": "\\oint",
+  "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap",
+};
+const ACCENTS: Record<string, string> = {
+  "\u0302": "\\hat", "\u20D7": "\\vec", "→": "\\vec", "\u0304": "\\bar", "\u0305": "\\overline",
+  "\u0307": "\\dot", "\u0308": "\\ddot", "\u0303": "\\tilde",
+};
+
+const escapeText = (text: string): string =>
+  text.replace(/\\/g, "\\backslash ").replace(/[%#&{}_$]/g, "\\$&").replace(/→/g, "\\to ");
+
+const delimiter = (char: string): string => {
+  if (char === "") return ".";
+  if (char === "{" || char === "}") return `\\${char}`;
+  return char === "‖" ? "\\|" : char;
+};
+
+const sequence = (nodes: XmlNode[]): string => {
+  let latex = "";
+  for (const node of nodes) {
+    const part = convert(node);
+    // "\pi" followed by "x" must not become "\pix".
+    if (/\\[a-zA-Z]+$/.test(latex) && /^[a-zA-Z]/.test(part)) latex += " ";
+    latex += part;
+  }
+  return latex;
+};
+
+const inside = (node: XmlNode, tag: string): string => {
+  const child = childOf(node, tag);
+  return child ? sequence(childrenOf(child)) : "";
+};
+
+const functionName = (latex: string): string => (FUNCTIONS.has(latex) ? `\\${latex}` : latex);
+
+const convert = (node: XmlNode): string => {
+  const tag = tagOf(node);
+  const base = () => inside(node, "m:e");
+  switch (tag) {
+    case "m:r":
+      return escapeText(childrenOf(node).filter((c) => tagOf(c) === "m:t").map(textOf).join(""));
+    case "m:sSup":
+      return `${base()}^{${inside(node, "m:sup")}}`;
+    case "m:sSub":
+      return `${base()}_{${inside(node, "m:sub")}}`;
+    case "m:sSubSup":
+      return `${base()}_{${inside(node, "m:sub")}}^{${inside(node, "m:sup")}}`;
+    case "m:sPre":
+      return `{}_{${inside(node, "m:sub")}}^{${inside(node, "m:sup")}}${base()}`;
+    case "m:f": {
+      const [top, bottom] = [inside(node, "m:num"), inside(node, "m:den")];
+      return setting(node, "m:fPr", "m:type") === "noBar" ? `{${top} \\atop ${bottom}}` : `\\frac{${top}}{${bottom}}`;
+    }
+    case "m:rad": {
+      const degree = inside(node, "m:deg");
+      return degree ? `\\sqrt[${degree}]{${base()}}` : `\\sqrt{${base()}}`;
+    }
+    case "m:nary": {
+      const char = setting(node, "m:naryPr", "m:chr") ?? "∫";
+      const operator = OPERATORS[char];
+      if (!operator) throw new UnsupportedMath(`operator ${char}`);
+      const [lower, upper] = [inside(node, "m:sub"), inside(node, "m:sup")];
+      return `${operator}${lower && `_{${lower}}`}${upper && `^{${upper}}`}{${base()}}`;
+    }
+    case "m:d": {
+      const open = delimiter(setting(node, "m:dPr", "m:begChr") ?? "(");
+      const close = delimiter(setting(node, "m:dPr", "m:endChr") ?? ")");
+      const separator = setting(node, "m:dPr", "m:sepChr") ?? "|";
+      const parts = childrenOf(node).filter((c) => tagOf(c) === "m:e").map((c) => sequence(childrenOf(c)));
+      return `\\left${open}${parts.join(`\\middle${delimiter(separator)}`)}\\right${close}`;
+    }
+    case "m:m": {
+      const rows = childrenOf(node)
+        .filter((c) => tagOf(c) === "m:mr")
+        .map((row) => childrenOf(row).filter((c) => tagOf(c) === "m:e").map((c) => sequence(childrenOf(c))).join(" & "));
+      return `\\begin{matrix}${rows.join(" \\\\ ")}\\end{matrix}`;
+    }
+    case "m:eqArr": {
+      const rows = childrenOf(node).filter((c) => tagOf(c) === "m:e").map((c) => sequence(childrenOf(c)));
+      return `\\begin{array}{l}${rows.join(" \\\\ ")}\\end{array}`;
+    }
+    case "m:func":
+      return `${functionName(inside(node, "m:fName"))}{${base()}}`;
+    case "m:limLow": {
+      const name = functionName(base());
+      const limit = inside(node, "m:lim");
+      return name.startsWith("\\") ? `${name}_{${limit}}` : `\\underset{${limit}}{${name}}`;
+    }
+    case "m:limUpp":
+      return `\\overset{${inside(node, "m:lim")}}{${base()}}`;
+    case "m:acc": {
+      const char = setting(node, "m:accPr", "m:chr") ?? "\u0302";
+      const accent = ACCENTS[char];
+      if (!accent) throw new UnsupportedMath(`accent ${char}`);
+      return `${accent}{${base()}}`;
+    }
+    case "m:bar":
+      return `${setting(node, "m:barPr", "m:pos") === "top" ? "\\overline" : "\\underline"}{${base()}}`;
+    case "m:groupChr": {
+      const char = setting(node, "m:groupChrPr", "m:chr") ?? "⏟";
+      if (char === "⏟") return `\\underbrace{${base()}}`;
+      if (char === "⏞") return `\\overbrace{${base()}}`;
+      throw new UnsupportedMath(`group ${char}`);
+    }
+    case "m:box":
+    case "m:borderBox":
+      return base();
+    case "m:oMath":
+      return sequence(childrenOf(node));
+    default:
+      // Property blocks and Word formatting carry no maths. Tracked insertions wrap real content.
+      if (tag.endsWith("Pr") || tag === "#text") return "";
+      if (tag.startsWith("w:")) return tag === "w:del" ? "" : sequence(childrenOf(node));
+      throw new UnsupportedMath(tag);
+  }
+};
+
+export const ommlToLatex = (oMath: XmlNode): string => convert(oMath).trim();
