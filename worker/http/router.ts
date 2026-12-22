@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { d1Db } from "../db-d1";
 import type { Db } from "../db";
-import { attemptQuestions, chapterLevels, poolFor, randomQuestions } from "../bank";
+import { attemptQuestions, chapterLevels, paperFor, poolFor } from "../bank";
 import { json, readJson } from "./json";
 import { createSession, currentUser, readCookie, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
@@ -10,7 +10,8 @@ const googleConfig = (env: Env) => ({ clientId: env.GOOGLE_CLIENT_ID, clientSecr
 import { createRazorpaySubscription } from "./razorpay";
 import { planFor, applyWebhook } from "../services/billing";
 import { startPractice, answerQuestion, progressFor, isServiceError } from "../services/practice";
-import { startMock, submitMock, MOCK_QUESTION_COUNT } from "../services/mock";
+import { startMock, submitMock } from "../services/mock";
+import { isExam } from "../lib/exams";
 import { unlockedLevels } from "../lib/levels";
 import { questionsLeftToday, istDay } from "../lib/entitlements";
 
@@ -140,7 +141,9 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   }
 
   if (method === "POST" && path === "/api/mock/start") {
-    const result = await startMock(db, await randomQuestions(db, MOCK_QUESTION_COUNT), user.id, plan, now);
+    const body = await readJson<{ exam: string }>(request);
+    if (!body || !isExam(body.exam)) return json({ error: "bad_request" }, 400);
+    const result = await startMock(db, await paperFor(db, body.exam), user.id, plan, body.exam, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 

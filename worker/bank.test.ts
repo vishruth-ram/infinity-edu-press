@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { attemptQuestions, chapterLevels, poolFor, randomQuestions } from "./bank";
+import { attemptQuestions, chapterLevels, paperFor, poolFor } from "./bank";
 import type { Db } from "./db";
 import { createTestDb } from "./testing/sqlite-db";
 
@@ -32,9 +32,6 @@ describe("question bank", () => {
 
   it("draws only active questions", async () => {
     expect((await poolFor(db, "Algebra", 1)).map((q) => q.id)).toEqual(["a1"]);
-    const all = await randomQuestions(db, 10);
-    expect(all.map((q) => q.id).sort()).toEqual(["a1", "a3", "n1"]);
-    expect(await randomQuestions(db, 2)).toHaveLength(2);
   });
 
   it("turns a row back into a question", async () => {
@@ -47,5 +44,30 @@ describe("question bank", () => {
     await db.run("INSERT INTO attempts (id, user_id, kind, started_at) VALUES ('t', 'u1', 'mock', 'now')");
     await db.run("INSERT INTO attempt_answers (attempt_id, question_id) VALUES ('t', 'gone')");
     expect((await attemptQuestions(db, "t")).map((q) => q.id)).toEqual(["gone"]);
+  });
+
+  it("draws an exam's paper section by section, filling gaps from the same exam", async () => {
+    const put = (id: string, exam: string, type: string, active = 1) =>
+      db.run(
+        `INSERT INTO bank_questions (id, chapter, exam, level, type, text, options, answer, solution, active, pick)
+         VALUES (?, 'C', ?, 1, ?, 't', NULL, 'A', 's', ?, ?)`,
+        [id, exam, type, active, Math.random()],
+      );
+    await db.run("DELETE FROM bank_questions");
+    for (let i = 0; i < 30; i += 1) await put(`s${i}`, "main", "single");
+    for (let i = 0; i < 2; i += 1) await put(`n${i}`, "main", "numerical");
+    await put("retired", "main", "numerical", 0);
+    await put("other", "advanced", "numerical");
+
+    for (let run = 0; run < 20; run += 1) {
+      const paper = await paperFor(db, "main");
+      const ids = paper.map((q) => q.id);
+      expect(new Set(ids).size).toBe(25);
+      expect(paper.slice(20, 22).map((q) => q.type)).toEqual(["numerical", "numerical"]);
+      expect(paper.filter((q) => q.type === "single")).toHaveLength(23);
+      expect(ids).not.toContain("retired");
+      expect(ids).not.toContain("other");
+    }
+    expect((await paperFor(db, "adv1")).map((q) => q.id)).toEqual(["other"]);
   });
 });

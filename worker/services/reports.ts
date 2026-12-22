@@ -1,10 +1,9 @@
 import type { Question, Plan } from "../../shared/types";
 import { questionsLeftToday } from "../lib/entitlements";
 import { unlockedLevels } from "../lib/levels";
-import { scoreAnswers, type AnswerResult } from "../lib/scoring";
+import { examMarks, isExam, type MarkResult } from "../lib/exams";
 import type { Db } from "../db";
 import type { ChapterLevels } from "../bank";
-import { gradeAnswer } from "../lib/grade";
 import { progressFor } from "./practice";
 
 // Read-only views of a student's own data. The MCP tools use these, so the rules
@@ -15,6 +14,7 @@ export type TestSummary = {
   kind: "practice" | "mock";
   chapter: string | null;
   level: number | null;
+  exam: string | null; // which mock paper
   startedAt: string;
   submittedAt: string | null;
   status: "in_progress" | "finished";
@@ -29,6 +29,7 @@ type AttemptRow = {
   kind: "practice" | "mock";
   chapter: string | null;
   level: number | null;
+  exam: string | null;
   started_at: string;
   submitted_at: string | null;
   score: number | null;
@@ -52,7 +53,7 @@ export const listTests = async (
   options: { kind?: "practice" | "mock"; limit: number },
 ): Promise<TestSummary[]> => {
   const rows = await db.all<AttemptRow>(
-    `SELECT a.id, a.kind, a.chapter, a.level, a.started_at, a.submitted_at, a.score,
+    `SELECT a.id, a.kind, a.chapter, a.level, a.exam, a.started_at, a.submitted_at, a.score,
             COUNT(aa.question_id) AS served,
             SUM(CASE WHEN aa.selected IS NOT NULL THEN 1 ELSE 0 END) AS answered,
             SUM(CASE WHEN aa.result = 'correct' THEN 1 ELSE 0 END) AS correct
@@ -69,6 +70,7 @@ export const listTests = async (
       kind: row.kind,
       chapter: row.chapter,
       level: row.level,
+      exam: row.exam,
       startedAt: row.started_at,
       submittedAt: row.submitted_at,
       status: row.kind === "mock" ? (mockRunning ? "in_progress" : "finished") : allAnswered ? "finished" : "in_progress",
@@ -87,7 +89,8 @@ export type TestQuestion = {
   text: string;
   options: string[] | null; // answers are letters, A for the first choice
   yourAnswer: string | null;
-  result: AnswerResult | "not_answered_yet";
+  result: MarkResult | "not_answered_yet";
+  marks?: number;
   correctAnswer?: string;
   solution?: string;
 };
@@ -115,10 +118,11 @@ export const testDetail = async (
     const question = bank.find((q) => q.id === row.question_id);
     const base = { questionId: row.question_id, chapter: question?.chapter ?? "Unknown", text: question?.text ?? "", options: question?.options ?? null, yourAnswer: row.selected };
     if (summary.kind === "practice" && row.result === null) return { ...base, result: "not_answered_yet" };
-    const result: AnswerResult = question ? gradeAnswer(question, row.selected) : "unanswered";
-    return { ...base, result, correctAnswer: question?.answer, solution: question?.solution };
+    const exam = isExam(summary.exam) ? summary.exam : null;
+    const { result, marks } = question ? examMarks(exam, question, row.selected) : { result: "unanswered" as const, marks: 0 };
+    return { ...base, result, marks, correctAnswer: question?.answer, solution: question?.solution };
   });
-  const score = summary.score ?? scoreAnswers(questions.filter((q) => q.result !== "not_answered_yet").map((q) => q.result as AnswerResult));
+  const score = summary.score ?? questions.reduce((total, q) => total + (q.marks ?? 0), 0);
   return { ...summary, score, questions };
 };
 

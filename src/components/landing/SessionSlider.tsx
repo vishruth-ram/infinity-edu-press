@@ -16,7 +16,7 @@ export const SessionSlider = () => {
         ))}
       </div>
       <input aria-label="Number of questions" className="mt-5 w-full accent-ink" type="range" min={1} max={MAX_QUESTIONS_PER_SESSION} value={count} onChange={(e) => setCount(Number(e.target.value))} />
-      <p className="mt-2 text-sm">{count} questions ≈ <strong>{count * 3} min</strong> if you take 3 min each. Mock tests give 3 min per question too.</p>
+      <p className="mt-2 text-sm">{count} questions ≈ <strong>{count * 3} min</strong> if you take 3 min each.</p>
     </section>
   );
 };

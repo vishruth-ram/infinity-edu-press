@@ -1,5 +1,6 @@
 import type { Question } from "../shared/types";
 import type { Db } from "./db";
+import { EXAMS, type Exam } from "./lib/exams";
 
 // Reads the question bank that the Drive sync keeps in D1. Retired questions are only
 // visible to the attempts that were already served them.
@@ -41,8 +42,28 @@ export const chapterLevels = async (db: Db): Promise<ChapterLevels[]> => {
 export const poolFor = (db: Db, chapter: string, level: number): Promise<Question[]> =>
   select(db, "WHERE q.active = 1 AND q.chapter = ? AND q.level = ?", [chapter, level]);
 
-export const randomQuestions = (db: Db, count: number): Promise<Question[]> =>
-  select(db, "WHERE q.active = 1 ORDER BY RANDOM() LIMIT ?", [count]);
+// Takes rows in their fixed random order from a random starting point, wrapping round.
+const draw = async (db: Db, where: string, params: unknown[], count: number): Promise<Question[]> => {
+  const start = Math.random();
+  const from = (side: ">=" | "<", limit: number) =>
+    select(db, `WHERE q.active = 1 AND ${where} AND q.pick ${side} ? ORDER BY q.pick LIMIT ?`, [...params, start, limit]);
+  const rows = await from(">=", count);
+  return rows.length < count ? [...rows, ...(await from("<", count - rows.length))] : rows;
+};
+
+// A mock paper in section order. A section short of its type is made up from the same exam.
+export const paperFor = async (db: Db, exam: Exam): Promise<Question[]> => {
+  const { bank, sections } = EXAMS[exam];
+  const paper: Question[] = [];
+  for (const { type, count } of sections) paper.push(...(await draw(db, "q.exam = ? AND q.type = ?", [bank, type], count)));
+
+  const wanted = sections.reduce((total, section) => total + section.count, 0);
+  if (paper.length < wanted) {
+    const not = paper.length ? ` AND q.id NOT IN (${paper.map(() => "?").join(", ")})` : "";
+    paper.push(...(await draw(db, `q.exam = ?${not}`, [bank, ...paper.map((q) => q.id)], wanted - paper.length)));
+  }
+  return paper;
+};
 
 export const attemptQuestions = (db: Db, attemptId: string): Promise<Question[]> =>
-  select(db, "JOIN attempt_answers aa ON aa.question_id = q.id WHERE aa.attempt_id = ?", [attemptId]);
+  select(db, "JOIN attempt_answers aa ON aa.question_id = q.id WHERE aa.attempt_id = ? ORDER BY aa.rowid", [attemptId]);

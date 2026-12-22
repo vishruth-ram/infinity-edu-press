@@ -47,7 +47,7 @@ describe("reports", () => {
   });
 
   it("hides a running mock completely, then shows it once submitted", async () => {
-    const started = await startMock(db, bank, "u1", "paid", NOW, () => 0.3);
+    const started = await startMock(db, bank, "u1", "paid", "main", NOW);
     if (isServiceError(started)) throw new Error(started.error);
     await answerQuestion(db, bank, "u1", { attemptId: started.attemptId, questionId: started.questions[0].id, selected: "a" });
 
@@ -56,7 +56,7 @@ describe("reports", () => {
 
     await submitMock(db, bank, "u1", started.attemptId, NOW);
     const finished = await testDetail(db, bank, "u1", started.attemptId);
-    expect(finished).toMatchObject({ status: "finished", score: 4 });
+    expect(finished).toMatchObject({ status: "finished", score: 4, correct: 1, exam: "main" });
     expect(finished!.questions).toHaveLength(started.questions.length);
     expect(finished!.questions[0]).toHaveProperty("correctAnswer");
   });

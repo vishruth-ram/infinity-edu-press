@@ -35,7 +35,7 @@ export const buildServer = (db: Db, userId: string, userName: string | null, now
     {
       title: "My tests",
       description:
-        "Recent practice sessions and mock tests, newest first. Each has an id, kind, chapter, level, status, how many questions were answered, and the score for finished mocks. A running mock shows no results.",
+        "Recent practice sessions and mock tests, newest first. Each has an id, kind, chapter, level, exam (main, adv1 or adv2 for mocks), status, how many questions were answered, and the score for finished mocks. A running mock shows no results.",
       inputSchema: z.object({
         kind: z.enum(["practice", "mock"]).optional().describe("Only this kind of test"),
         limit: z.number().int().min(1).max(50).default(10).describe("How many tests to return"),
