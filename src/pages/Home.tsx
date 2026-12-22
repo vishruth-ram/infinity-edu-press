@@ -30,7 +30,7 @@ export const Home = () => (
           </Reveal>
         </div>
       </main>
-      <footer className="border-t border-ink/10 px-5 py-6 text-center text-sm text-ink/60">Infinity Edu Press</footer>
+      <footer className="border-t border-ink/10 px-5 py-6 text-center text-sm text-ink/60">Infinity Edupress</footer>
     </div>
   </div>
 );
