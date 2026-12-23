@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { attemptQuestions, chapterLevels, paperFor, poolFor } from "./bank";
+import { attemptQuestions, chapterLevels, paperFor, poolFor, sourceGroups } from "./bank";
 import type { Db } from "./db";
 import { createTestDb } from "./testing/sqlite-db";
 
@@ -72,5 +72,18 @@ describe("question bank", () => {
     }
     expect(numericalAt.size).toBeGreaterThan(1);
     expect((await paperFor(db, "adv1")).map((q) => q.id)).toEqual(["other"]);
+  });
+
+  it("narrows practice and papers to the chosen sources, and lists what there is to choose", async () => {
+    await db.run("UPDATE bank_questions SET source_group = 'Leader' WHERE id = 'a1'");
+    expect((await poolFor(db, "Algebra", 1, ["Leader"])).map((q) => q.id)).toEqual(["a1"]);
+    expect(await poolFor(db, "Algebra", 1, ["Enthusiast"])).toEqual([]);
+    expect((await paperFor(db, "main", ["Leader"])).map((q) => q.id)).toEqual(["a1"]);
+
+    await db.run("INSERT INTO bank_sources VALUES ('v1', 'Leader', 2), ('v2', 'Leader', 3), ('v2', 'Enthusiast', 9)");
+    expect(await sourceGroups(db)).toEqual([
+      { group: "Enthusiast", questions: 9 },
+      { group: "Leader", questions: 5 },
+    ]);
   });
 });

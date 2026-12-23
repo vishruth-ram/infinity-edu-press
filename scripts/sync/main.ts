@@ -20,5 +20,5 @@ const result = await syncBank(db, googleDrive(need("GOOGLE_SERVICE_ACCOUNT_JSON"
 // Question numbers only: the log is visible to anyone who can see the repository's Actions.
 for (const problem of result.failed) console.log(`failed: ${problem}`);
 for (const { chapter, n, reason } of result.skipped) console.log(`skipped ${chapter} Q${n}: ${reason}`);
-console.log(`updated ${result.updated.length} chapters, failed ${result.failed.length}`);
+console.log(`updated ${result.updated.length} volumes, failed ${result.failed.length}`);
 if (result.failed.length > 0) process.exit(1);

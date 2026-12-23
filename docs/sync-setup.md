@@ -49,14 +49,27 @@ In the repository: **Settings → Secrets and variables → Actions → New repo
 GitHub emails you. Open the run and read the last lines:
 
 - `skipped <chapter> Q12: <reason>` means that one question could not be read, so students do not see it.
-- `failed 1` means a whole chapter read badly. Students keep the previous version until you fix the file.
-- `chapters are missing from Drive` means more than 3 chapters vanished at once, so nothing was removed.
+- `failed 1` means a whole volume read badly. Students keep the previous version until you fix the file.
+- `volumes are missing from Drive` means more than 3 volumes vanished at once, so nothing was removed.
   Check the folder names. If you meant to remove them, run the workflow by hand with **allow_big_removal** ticked.
-- `no chapter files found` means the folder is not shared with the robot, or the folders were renamed.
+- `no volume banks found` means the folder is not shared with the robot, or the folders were renamed.
 
-The sync looks for folders whose name starts with **Topic-wise**, with **JEE Main** and
-**JEE Advanced** inside them, holding `.docx` files. If you keep that shape, new dated folders
-are picked up by themselves.
+The sync looks for folders whose name starts with **Final clean**, holding files named like
+`JEE_Main_Vol1_Maths_Bank.docx` or `JEE_Advanced_Vol1_Maths_Bank.docx`. It takes the newest copy of each
+volume. Chapters come from the big headings inside a volume, and each question's source comes from the
+third part of its heading line (`Topic | Single correct | Source`).
+
+## Moving from chapter files to volume banks
+
+If you set up the sync before the volume banks, do these in order:
+
+1. Merge into `main`.
+2. `npx cf d1 migrations apply <Database ID>`. The site shows no questions until the next step finishes.
+3. **Actions → Sync question bank → Run workflow**.
+4. `npm run deploy`.
+
+The free plan allows 100,000 database writes a day, and this move can need more. If the run fails with a
+limit error, run it again the next day. It carries on from the volumes it finished.
 
 ## Good to know
 

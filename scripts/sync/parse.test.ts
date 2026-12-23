@@ -174,3 +174,29 @@ describe("a bracketed letter followed by its value", () => {
     expect(reason(single({ key: "(A) or (C)" }))).toBe("bad answer");
   });
 });
+
+describe("volume banks", () => {
+  const block = (heading: string, n: number) => para(heading) + para(`Q${n}. Pick one`) + para("(A) a\t(B) b\t(C) c\t(D) d");
+  const volume = makeDocx(
+    para("JEE Main Question Bank, Vol 1", "Title") +
+      para("Straight Lines", "Heading1") +
+      para("Locus", "Heading2") +
+      para("Level 1", "Heading3") +
+      block("Locus | Single correct | Chapterwise Tests Main, Lines - Test 1", 1) +
+      block("Locus | Single correct | AL KC04", 2) +
+      para("Circles", "Heading1") +
+      para("Level 2", "Heading3") +
+      block("Tangents | Single correct", 3) +
+      key(["1", "A"], ["2", "B"], ["3", "C"]),
+  );
+
+  it("reads each question's chapter from its heading and its source from the type line", () => {
+    const parsed = parseDocx(volume, "JEE Main Vol 1", "JEE Main");
+    expect(parsed.skipped).toEqual([]);
+    expect(parsed.questions.map((q) => [q.chapter, q.level, q.source, q.options?.[3]])).toEqual([
+      ["Straight Lines (JEE Main)", 1, "Chapterwise Tests Main, Lines - Test 1", "d"],
+      ["Straight Lines (JEE Main)", 1, "AL KC04", "d"],
+      ["Circles (JEE Main)", 2, undefined, "d"],
+    ]);
+  });
+});

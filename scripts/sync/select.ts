@@ -1,35 +1,23 @@
 import { FOLDER, type Drive, type DriveFile } from "./drive";
 
-// Finds one file per chapter: the newest copy across all the dated "Topic-wise" folders.
-// Picking per chapter means a new folder that is still being filled hides nothing.
+// Finds the volume banks: the newest copy of each volume across the dated "Final clean" folders.
 
-export type ChapterFile = { file: DriveFile; chapter: string };
+export type VolumeFile = { file: DriveFile; volume: string; exam: "JEE Main" | "JEE Advanced" };
 
-const foldersIn = async (drive: Drive, parent: string, name: RegExp) =>
-  (await drive.list(parent)).filter((f) => f.mimeType === FOLDER && name.test(f.name.trim()));
+const VOLUME = /^JEE[ _](Main|Advanced)[ _]Vol[ _]?(\d+)[ _]Maths[ _]Bank\.docx$/i;
 
-const chapterName = (fileName: string, exam: string): string => {
-  const name = fileName
-    .replace(/\.docx$/i, "")
-    .replace(/^\d+\s*[.\-_]?\s*/, "")
-    .replace(/\s*-\s*JEE (Main|Advanced)$/i, "")
-    .trim();
-  return `${name} (${exam})`;
-};
-
-export const selectChapterFiles = async (drive: Drive, rootId: string): Promise<ChapterFile[]> => {
-  const newest = new Map<string, ChapterFile>();
-  for (const dated of await foldersIn(drive, rootId, /^Topic-wise\b/i)) {
-    for (const exam of ["JEE Main", "JEE Advanced"]) {
-      for (const folder of await foldersIn(drive, dated.id, new RegExp(`^${exam}$`, "i"))) {
-        for (const file of await drive.list(folder.id)) {
-          if (file.mimeType === FOLDER || !/\.docx$/i.test(file.name) || file.name.startsWith("~")) continue;
-          const chapter = chapterName(file.name, exam);
-          const current = newest.get(chapter);
-          if (!current || file.modifiedTime > current.file.modifiedTime) newest.set(chapter, { file, chapter });
-        }
-      }
+export const selectVolumeFiles = async (drive: Drive, rootId: string): Promise<VolumeFile[]> => {
+  const newest = new Map<string, VolumeFile>();
+  const folders = (await drive.list(rootId)).filter((f) => f.mimeType === FOLDER && /^Final clean\b/i.test(f.name.trim()));
+  for (const folder of folders) {
+    for (const file of await drive.list(folder.id)) {
+      const match = file.name.match(VOLUME);
+      if (file.mimeType === FOLDER || !match) continue;
+      const exam = match[1].toLowerCase() === "main" ? "JEE Main" : "JEE Advanced";
+      const volume = `${exam} Vol ${match[2]}`;
+      const current = newest.get(volume);
+      if (!current || file.modifiedTime > current.file.modifiedTime) newest.set(volume, { file, volume, exam });
     }
   }
-  return [...newest.values()].sort((a, b) => a.chapter.localeCompare(b.chapter));
+  return [...newest.values()].sort((a, b) => a.volume.localeCompare(b.volume));
 };

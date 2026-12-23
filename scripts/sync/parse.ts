@@ -99,11 +99,20 @@ const readBlocks = (bytes: Uint8Array, equations: Equation[]): Block[] => {
   });
 };
 
-type Draft = { n: number; level: number | null; typeName: string; context: Line[]; lines: Line[] };
+type Draft = {
+  n: number;
+  chapter: string;
+  source: string;
+  level: number | null;
+  typeName: string;
+  context: Line[];
+  lines: Line[];
+};
 // A paragraph shared by questions "from" to "to".
 type Passage = { from: number; to: number; lines: Line[] };
 
-const TYPE_LINE = /\|\s*((?:single|numerical|integer|one or more|multiple|matching|matrix|paragraph|comprehension)[^|]*)$/i;
+// "Sub-topic | Single correct", with "| source" added in the volume banks.
+const TYPE_LINE = /\|\s*((?:single|numerical|integer|one or more|multiple|matching|matrix|paragraph|comprehension)[^|]*?)\s*(?:\|\s*([^|]+?)\s*)?$/i;
 const QUESTION_START = /^Q\.?\s*(\d+)\s*[.):]\s*/;
 const ANSWER_LINE = /^Answer\s*:\s*(.+)$/i;
 const PASSAGE_START = /^Paragraph for\b/i;
@@ -159,7 +168,9 @@ const trimAnswerLine = (line: Line): Line => {
   return { text: letter ? `Answer: (${letter})` : "", style: line.style, problem: undefined };
 };
 
-export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
+// A volume bank holds many chapters: pass its exam, and each question's chapter comes from
+// the heading above it.
+export const parseDocx = (bytes: Uint8Array, name: string, exam?: string): Parsed => {
   const equations: Equation[] = [];
   const restore = (text: string): string =>
     text.replace(/\x00(\d+)\x00/g, (_, i) => {
@@ -173,6 +184,8 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
   let section: "questions" | "key" | "solutions" = "questions";
   let level: number | null = null;
   let typeName = "";
+  let source = "";
+  let chapter = name;
   let preamble: Line[] = [];
   let current: Draft | null = null;
   let solution: Line[] | null = null;
@@ -219,7 +232,11 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
       if (levelMatch || isHeading || typeMatch) {
         if (levelMatch) level = Number(levelMatch[1]);
         if (levelMatch || isHeading) lostPassage = false;
-        if (typeMatch) typeName = typeMatch[1];
+        if (typeMatch) {
+          typeName = typeMatch[1];
+          source = typeMatch[2] ?? "";
+        }
+        if (exam && /^Heading1$/i.test(line.style) && line.text) chapter = `${line.text} (${exam})`;
         current = null;
         passage = null;
         preamble = [];
@@ -237,7 +254,7 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
         const n = Number(start[1]);
         const first = { ...line, text: line.text.slice(start[0].length).replace(/^Question\s*:\s*/i, "") };
         const context = passages.find((p) => n >= p.from && n <= p.to)?.lines ?? [];
-        current = { n, level, typeName, context, lines: [...preamble, first] };
+        current = { n, chapter, source, level, typeName, context, lines: [...preamble, first] };
         if (lostPassage) first.problem ??= "unreadable paragraph";
         passage = null;
         preamble = [];
@@ -291,11 +308,12 @@ export const parseDocx = (bytes: Uint8Array, chapter: string): Parsed => {
     }
     if (!rendersAll(equations, [...draft.context, ...draft.lines, ...solutionLines])) { skip("bad latex"); continue; }
 
+    const { chapter, source } = draft;
     const id = createHash("sha256")
       .update(JSON.stringify([chapter, type, draft.level, text, options, answer, explanation]))
       .digest("hex")
       .slice(0, 16);
-    questions.push({ id, volume: "Drive", chapter, level: draft.level, type, text, options, answer, solution: explanation, flags: [] });
+    questions.push({ id, volume: "Drive", chapter, level: draft.level, type, text, options, answer, solution: explanation, flags: [], ...(source ? { source } : {}) });
   }
 
   return { questions, keyCount: Math.max(key.size, count.size), skipped };

@@ -9,6 +9,7 @@ export type Question = {
   answer: string;
   solution: string;
   flags: string[];
+  source?: string; // where the bank says the question came from
 };
 
 // What the student sees before answering. The answer and solution stay on the server.

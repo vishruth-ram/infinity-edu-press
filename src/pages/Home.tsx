@@ -10,6 +10,7 @@ import { PlanCompare } from "../components/landing/PlanCompare";
 import { HowItWorks } from "../components/landing/HowItWorks";
 import { MockPapers } from "../components/landing/MockPapers";
 import { Faq } from "../components/landing/Faq";
+import { SyncSources } from "../components/landing/SyncSources";
 import { SignInButtons } from "../components/landing/SignInButtons";
 
 export const Home = () => (
@@ -20,6 +21,7 @@ export const Home = () => (
         <Hero />
         <div className="flex flex-col gap-20 px-5 pt-10 pb-20 sm:px-10">
           <Reveal><HowItWorks /></Reveal>
+          <Reveal><SyncSources /></Reveal>
           <Reveal><DemoQuestion /></Reveal>
           <Reveal><LevelLadder /></Reveal>
           <Reveal><SessionSlider /></Reveal>

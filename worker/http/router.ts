@@ -1,7 +1,9 @@
 import type { Env } from "../env";
 import { d1Db } from "../db-d1";
 import type { Db } from "../db";
-import { attemptQuestions, chapterLevels, paperFor, poolFor } from "../bank";
+import { attemptQuestions, chapterLevels, paperFor, poolFor, sourceGroups } from "../bank";
+import { ladderState, startLadder, LADDER } from "../services/ladder";
+import { studentReport } from "../services/progress";
 import { json, readJson } from "./json";
 import { createSession, currentUser, readCookie, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
@@ -20,6 +22,12 @@ const fail = (error: { status: number; error: string }) => json({ error: error.e
 // Only same-site paths may be used after sign-in, so the login cannot send people elsewhere.
 const safeNext = (value: string | null): string | null =>
   value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : null;
+
+// The sources the student ticked. Anything else in the request is ignored.
+const chosenSources = (body: unknown): string[] => {
+  const sources = (body as { sources?: unknown } | null)?.sources;
+  return Array.isArray(sources) ? sources.filter((s): s is string => typeof s === "string").slice(0, 10) : [];
+};
 
 export const handleApi = async (request: Request, env: Env, now = new Date(), fetcher: typeof fetch = fetch): Promise<Response> => {
   const url = new URL(request.url);
@@ -99,6 +107,21 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
 
   if (method === "GET" && path === "/api/progress") return json({ chapters: await progressFor(db, user.id) });
 
+  if (method === "GET" && path === "/api/sources") return json({ sources: await sourceGroups(db) });
+  if (method === "GET" && path === "/api/report") return json(await studentReport(db, user.id));
+  if (method === "GET" && path === "/api/ladder") return json({ ...LADDER, tracks: await ladderState(db, user.id) });
+
+  if (method === "POST" && path === "/api/ladder/start") {
+    const body = await readJson<{ exam: string; rung: number }>(request);
+    const exam = body?.exam;
+    const rung = body?.rung;
+    if ((exam !== "main" && exam !== "advanced") || typeof rung !== "number" || !Number.isInteger(rung) || rung < 1 || rung > LADDER.rungs) {
+      return json({ error: "bad_request" }, 400);
+    }
+    const result = await startLadder(db, user.id, plan, { exam, rung, sources: chosenSources(body) }, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
   if (method === "POST" && path === "/api/practice/start") {
     const body = await readJson<{ chapter: string; level: number; count: number }>(request);
     if (!body || typeof body.chapter !== "string" || typeof body.level !== "number" || typeof body.count !== "number") {
@@ -108,7 +131,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     const levels = (await chapterLevels(db)).find((c) => c.chapter === body.chapter)?.levels;
     const unlocked = unlockedLevels(progress.find((p) => p.chapter === body.chapter)?.levels ?? {}, levels);
     if (body.level > unlocked) return json({ error: "level_locked" }, 403);
-    const result = await startPractice(db, await poolFor(db, body.chapter, body.level), user.id, plan, body, today, Math.random, undefined, now);
+    const result = await startPractice(db, await poolFor(db, body.chapter, body.level, chosenSources(body)), user.id, plan, body, today, Math.random, undefined, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
@@ -143,7 +166,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   if (method === "POST" && path === "/api/mock/start") {
     const body = await readJson<{ exam: string }>(request);
     if (!body || !isExam(body.exam)) return json({ error: "bad_request" }, 400);
-    const result = await startMock(db, await paperFor(db, body.exam), user.id, plan, body.exam, now);
+    const result = await startMock(db, await paperFor(db, body.exam, chosenSources(body)), user.id, plan, body.exam, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 

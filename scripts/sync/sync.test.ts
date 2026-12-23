@@ -7,14 +7,19 @@ import { FOLDER, googleDrive, type Drive, type DriveFile } from "./drive";
 import { syncBank } from "./store";
 import { makeDocx, para, table } from "./testing/make-docx";
 
-const chapterFile = (stems: string[], answered = stems.length) =>
+// A volume bank with one chapter. Questions beyond `answered` get no answer, so they are skipped.
+const volumeFile = (chapter: string, stems: string[], answered = stems.length, source = "Leader 2026 Test") =>
   makeDocx(
-    para("Level 1", "Heading3") +
-      stems.map((stem, i) => para("Topic | Single correct") + para(`Q${i + 1}. ${stem}`) + para("(A) a\t(B) b\t(C) c\t(D) d")).join("") +
+    para(chapter, "Heading1") +
+      para("Level 1", "Heading3") +
+      stems
+        .map((stem, i) => para(`Topic | Single correct | ${source}`) + para(`Q${i + 1}. ${stem}`) + para("(A) a\t(B) b\t(C) c\t(D) d"))
+        .join("") +
       para("Answer Key", "Heading1") +
-      // Questions beyond `answered` get no answer, so they are skipped.
       table(stems.map((_, i) => [String(i + 1), i < answered ? "A" : ""])),
   );
+
+const vol = (n: number) => `JEE_Main_Vol${n}_Maths_Bank.docx`;
 
 type Node = DriveFile & { bytes?: Uint8Array; broken?: boolean };
 
@@ -52,22 +57,22 @@ describe("syncBank", () => {
   beforeEach(() => {
     ({ db } = createTestDb());
     fake = fakeDrive();
-    fake.add("old", "Topic-wise (16 Dec)", "root");
-    fake.add("old-main", "JEE Main", "old");
-    fake.add("new", "Topic-wise (22 Dec)", "root");
-    fake.add("new-main", "JEE Main", "new");
+    fake.add("old", "Final clean (16 Dec)", "root");
+    fake.add("new", "Final clean (22 Dec) - JEE Advanced", "root");
+    fake.add("topic", "Topic-wise (22 Dec)", "root");
   });
 
   const sync = () => syncBank(db, fake.drive, "root");
+  const put = (id: string, n: number, parent: string, stems: string[], modified = "2026-12-22T00:00:00Z", chapter = `Chapter ${n}`) =>
+    fake.add(id, vol(n), parent, docx(volumeFile(chapter, stems), modified));
 
-  it("takes each chapter's newest copy and ignores everything else", async () => {
-    fake.add("a1", "01 Limits - JEE Main.docx", "old-main", docx(chapterFile(["old limits"]), "2026-12-16T00:00:00Z"));
-    fake.add("b1", "02 Vectors - JEE Main.docx", "old-main", docx(chapterFile(["vectors"]), "2026-12-16T00:00:00Z"));
-    fake.add("a2", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["new limits"]), "2026-12-22T00:00:00Z"));
-    fake.add("pdf", "03 Matrices - JEE Main.pdf", "new-main", docx(chapterFile(["pdf"]), "2026-12-22T00:00:00Z"));
-    fake.add("old-versions", "Old versions", "new-main");
-    fake.add("o", "04 Sets - JEE Main.docx", "old-versions", docx(chapterFile(["ancient"]), "2026-12-23T00:00:00Z"));
-    fake.add("v", "JEE Main Vol 1.docx", "root", docx(chapterFile(["volume"]), "2026-12-23T00:00:00Z"));
+  it("takes each volume's newest copy from the final folders and ignores everything else", async () => {
+    put("a1", 1, "old", ["old limits"], "2026-12-16T00:00:00Z", "Limits");
+    put("b1", 2, "old", ["vectors"], "2026-12-16T00:00:00Z", "Vectors");
+    put("a2", 1, "new", ["new limits"], "2026-12-22T00:00:00Z", "Limits");
+    put("t", 3, "topic", ["topic-wise"]);
+    put("r", 4, "root", ["loose"]);
+    fake.add("pdf", "JEE_Main_Vol5_Maths_Bank.pdf", "new", docx(volumeFile("Sets", ["pdf"]), "2026-12-22T00:00:00Z"));
 
     expect((await sync()).failed).toEqual([]);
     expect(await rows(db)).toEqual([
@@ -77,72 +82,75 @@ describe("syncBank", () => {
   });
 
   it("downloads only what changed, and retires an edited question", async () => {
-    const file = fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["before"]), "2026-12-22T00:00:00Z"));
+    const file = put("a", 1, "new", ["before"]);
     await sync();
     await sync();
     expect(fake.downloads).toEqual(["a"]);
 
-    Object.assign(file, docx(chapterFile(["after"]), "2026-12-22T05:00:00Z"));
-    expect((await sync()).updated).toEqual(["Limits (JEE Main)"]);
-    expect(await rows(db)).toEqual([
-      { chapter: "Limits (JEE Main)", text: "after", active: 1 },
-      { chapter: "Limits (JEE Main)", text: "before", active: 0 },
-    ]);
+    Object.assign(file, docx(volumeFile("Chapter 1", ["after"]), "2026-12-22T05:00:00Z"));
+    expect((await sync()).updated).toEqual(["JEE Main Vol 1"]);
+    expect(await activeTexts(db)).toEqual(["after"]);
+    expect(await rows(db)).toHaveLength(2);
   });
 
   it("keeps the previous version when a new one reads badly or cannot be downloaded", async () => {
-    const file = fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["keep"]), "2026-12-22T00:00:00Z"));
+    const file = put("a", 1, "new", ["keep"]);
     await sync();
 
-    Object.assign(file, docx(chapterFile(["x", "y", "z", "u", "v"], 3), "2026-12-22T05:00:00Z"));
-    expect((await sync()).failed).toEqual(["Limits (JEE Main)"]);
+    Object.assign(file, docx(volumeFile("Chapter 1", ["x", "y", "z", "u", "v"], 3), "2026-12-22T05:00:00Z"));
+    expect((await sync()).failed).toEqual(["JEE Main Vol 1"]);
     expect(await activeTexts(db)).toEqual(["keep"]);
 
     Object.assign(file, { broken: true, modifiedTime: "2026-12-22T06:00:00Z" });
-    expect((await sync()).failed).toEqual(["Limits (JEE Main)"]);
+    expect((await sync()).failed).toEqual(["JEE Main Vol 1"]);
     expect(await activeTexts(db)).toEqual(["keep"]);
 
     // The file was not marked as read, so a repaired copy is picked up.
-    Object.assign(file, { broken: false, ...docx(chapterFile(["fixed"]), "2026-12-22T06:00:00Z") });
+    Object.assign(file, { broken: false, ...docx(volumeFile("Chapter 1", ["fixed"]), "2026-12-22T06:00:00Z") });
     await sync();
     expect(await activeTexts(db)).toEqual(["fixed"]);
   });
 
-  it("retires a chapter that is gone everywhere", async () => {
-    fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["stays"]), "2026-12-22T00:00:00Z"));
-    fake.add("b", "02 Vectors - JEE Main.docx", "new-main", docx(chapterFile(["goes"]), "2026-12-22T00:00:00Z"));
+  it("retires a volume that is gone everywhere, with its chapters and sources", async () => {
+    put("a", 1, "new", ["stays"]);
+    put("b", 2, "new", ["goes"]);
     await sync();
     fake.nodes.splice(fake.nodes.findIndex((n) => n.id === "b"), 1);
     await sync();
     expect(await activeTexts(db)).toEqual(["stays"]);
     expect(await rows(db)).toHaveLength(2);
+    expect(await db.all("SELECT chapter FROM bank_levels")).toEqual([{ chapter: "Chapter 1 (JEE Main)" }]);
+    expect(await db.all("SELECT volume FROM bank_sources")).toEqual([{ volume: "JEE Main Vol 1" }]);
   });
 
-  it("stores chapters with more questions than one statement can hold", async () => {
-    const stems = Array.from({ length: 130 }, (_, i) => `question ${i}`);
-    const file = fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(stems), "2026-12-22T00:00:00Z"));
+  it("stores volumes with more questions than one statement can hold", async () => {
+    const file = put("a", 1, "new", Array.from({ length: 130 }, (_, i) => `question ${i}`));
     await sync();
     expect(await activeTexts(db)).toHaveLength(130);
-    Object.assign(file, docx(chapterFile(["only one"]), "2026-12-22T05:00:00Z"));
+    Object.assign(file, docx(volumeFile("Chapter 1", ["only one"]), "2026-12-22T05:00:00Z"));
     await sync();
     expect(await activeTexts(db)).toEqual(["only one"]);
   });
 
-  it("records which levels each chapter has", async () => {
-    fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["one"]), "2026-12-22T00:00:00Z"));
+  it("records each chapter's levels and each question's source", async () => {
+    put("a", 1, "new", ["one", "two"]);
     await sync();
-    expect(await db.all("SELECT chapter, level FROM bank_levels")).toEqual([{ chapter: "Limits (JEE Main)", level: 1 }]);
-    expect(await db.first("SELECT exam, pick >= 0 AND pick < 1 AS ok FROM bank_questions")).toEqual({ exam: "main", ok: 1 });
+    expect(await db.all("SELECT chapter, level FROM bank_levels")).toEqual([{ chapter: "Chapter 1 (JEE Main)", level: 1 }]);
+    expect(await db.first("SELECT exam, source, source_group, pick >= 0 AND pick < 1 AS ok FROM bank_questions")).toEqual({
+      exam: "main",
+      source: "Leader 2026 Test",
+      source_group: "Leader",
+      ok: 1,
+    });
+    expect(await db.all("SELECT source_group, questions FROM bank_sources")).toEqual([{ source_group: "Leader", questions: 2 }]);
   });
 
-  it("refuses to remove many chapters at once unless told to", async () => {
-    for (let i = 1; i <= 6; i += 1) {
-      fake.add(`f${i}`, `0${i} Chapter${i} - JEE Main.docx`, "new-main", docx(chapterFile([`q${i}`]), "2026-12-22T00:00:00Z"));
-    }
+  it("refuses to remove many volumes at once unless told to", async () => {
+    for (let i = 1; i <= 6; i += 1) put(`f${i}`, i, "new", [`q${i}`]);
     await sync();
     for (let i = fake.nodes.length - 1; i >= 0; i -= 1) if (/^f[2-6]$/.test(fake.nodes[i].id)) fake.nodes.splice(i, 1);
 
-    expect((await sync()).failed).toEqual(["5 chapters are missing from Drive, so nothing was removed"]);
+    expect((await sync()).failed).toEqual(["5 volumes are missing from Drive, so nothing was removed"]);
     expect(await activeTexts(db)).toHaveLength(6);
 
     await syncBank(db, fake.drive, "root", { allowBigRemoval: true });
@@ -151,10 +159,10 @@ describe("syncBank", () => {
   });
 
   it("retires nothing when the folder looks empty", async () => {
-    fake.add("a", "01 Limits - JEE Main.docx", "new-main", docx(chapterFile(["stays"]), "2026-12-22T00:00:00Z"));
+    put("a", 1, "new", ["stays"]);
     await sync();
     fake.nodes.length = 0;
-    await expect(sync()).rejects.toThrow("no chapter files");
+    await expect(sync()).rejects.toThrow("no volume banks");
     expect(await activeTexts(db)).toEqual(["stays"]);
   });
 });

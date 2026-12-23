@@ -4,6 +4,7 @@ import { shownAnswer } from "../../shared/options";
 import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
 import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
+import { SourcePicker, useSources } from "../components/SourcePicker";
 import type { Me } from "../App";
 
 type Feedback = { result: "correct" | "wrong" | "unanswered"; answer: string; solution: string };
@@ -12,6 +13,7 @@ const PRESETS = [5, 10, 20, 30];
 export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
   const { chapter = "", level = "1" } = useParams();
   const [count, setCount] = useState(10);
+  const [sources, setSources] = useSources();
   const [session, setSession] = useState<{ attemptId: string; questions: PublicQuestion[] } | null>(null);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
     setError(null);
     try {
       const data = await api<{ attemptId: string; questions: PublicQuestion[] }>("/api/practice/start", {
-        body: { chapter: decodeURIComponent(chapter), level: Number(level), count },
+        body: { chapter: decodeURIComponent(chapter), level: Number(level), count, sources },
       });
       setSession(data);
       setIndex(0);
@@ -31,7 +33,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
       onUsed();
     } catch (e) {
       const err = e as ApiError;
-      setError(err.error === "daily_limit_reached" ? "You've used today's free questions. Come back tomorrow or go Paid." : err.error === "level_locked" ? "This level is locked. Pass the previous level first." : err.error === "level_requires_paid" ? "This level needs the Paid plan." : "Could not start. Try again.");
+      setError(err.error === "daily_limit_reached" ? "You've used today's free questions. Come back tomorrow or go Paid." : err.error === "level_locked" ? "This level is locked. Pass the previous level first." : err.error === "level_requires_paid" ? "This level needs the Paid plan." : err.error === "no_questions" ? "No questions from your chosen sources at this level. Pick more sources." : "Could not start. Try again.");
     }
   };
 
@@ -39,6 +41,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
     return (
       <section className="rounded-lg bg-surface p-4 shadow-sm">
         <h2 className="text-xl font-semibold">{decodeURIComponent(chapter)} · Level {level}</h2>
+        <SourcePicker chosen={sources} onChange={setSources} />
         <p className="mt-2 text-sm text-muted">How many questions?</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {PRESETS.map((n) => (
