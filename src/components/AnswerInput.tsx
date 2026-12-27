@@ -30,7 +30,7 @@ export const AnswerInput = ({ question, value, onChange, disabled }: Props) => {
         onChange={(e) => onChange(e.target.value.trim() === "" ? null : e.target.value)}
         placeholder="Type your answer"
         aria-label="Your answer"
-        className="w-full max-w-xs rounded border border-line bg-surface px-3 py-2"
+        className="w-full max-w-xs rounded-2xl border-2 border-line bg-surface px-4 py-3 text-lg"
       />
     );
   }
@@ -50,7 +50,7 @@ export const AnswerInput = ({ question, value, onChange, disabled }: Props) => {
         const key = letter(original); // what is sent and marked
         const checked = chosen.includes(key);
         return (
-          <label key={key} className={`flex items-center gap-3 rounded border px-3 py-2 ${checked ? "border-accent bg-accent-soft" : "border-line"}`}>
+          <label key={key} className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 ${checked ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}>
             <input type={multiple ? "checkbox" : "radio"} name={question.id} checked={checked} onChange={() => toggle(key)} />
             <span className="font-semibold">{letter(position)}</span>
             <span className="min-w-0 overflow-x-auto">

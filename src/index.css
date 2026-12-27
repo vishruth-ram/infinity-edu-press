@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./landing.css";
+@import "./app.css";
 
 @keyframes theme-in { from { opacity: 0; rotate: -90deg; scale: 0.5; } }
 
@@ -17,6 +18,11 @@
   --color-mint: #9fe3bd;
   --color-coral: #ffb4a2;
   --color-sky: #a9d8f8;
+
+  /* The signed-in app sets its own values for these in app.css. */
+  --color-brand: #8b4cf6;
+  --color-go: #1fb655;
+  --color-bad: #d92d3f;
 
   /* These flip in dark mode. */
   --color-surface: #ffffff;

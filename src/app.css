@@ -1,0 +1,66 @@
+/* The signed-in app. Its colours are scoped to .app, so the landing page keeps its own. */
+.app {
+  --color-paper: #ffffff;
+  --color-surface: #ffffff;
+  --color-ink: #171717;
+  --color-muted: #66666e;
+  --color-soft: #f2f1f6;
+  --color-line: #e4e3ea;
+  --color-edge: #d6d4de;
+  --color-accent: #6b34d6;
+  --color-accent-soft: #f3edff;
+  --color-brand: #8b4cf6;
+  --color-brand-lip: #6529c9;
+  --color-go: #1fb655;
+  --color-bad: #d92d3f;
+  --color-press: #2f2f33;
+  --color-press-lip: #000000;
+  --color-press-ink: #ffffff;
+  min-height: 100dvh;
+  accent-color: var(--color-brand);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-theme="dark"] .app {
+  --color-paper: #141414;
+  --color-surface: #1d1d1f;
+  --color-ink: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-soft: #2a2a2e;
+  --color-line: #38383d;
+  --color-edge: #4a4a52;
+  --color-accent: #b794ff;
+  --color-accent-soft: #2a1f45;
+  --color-brand: #9d65ff;
+  --color-brand-lip: #6d35d4;
+  --color-go: #2ecc68;
+  --color-bad: #ff6b7a;
+  --color-press: #ececee;
+  --color-press-lip: #a9a9b0;
+  --color-press-ink: #141414;
+}
+html:has(.app), body:has(.app) { background: #ffffff; }
+html[data-theme="dark"]:has(.app), html[data-theme="dark"] body:has(.app) { background: #141414; }
+
+@layer components {
+  /* Pill buttons with a solid lip that sinks when pressed. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 3rem; padding: 0.6rem 1.75rem; border-radius: 999px;
+    font-weight: 700; cursor: pointer; text-align: center;
+    background: var(--color-press); color: var(--color-press-ink);
+    box-shadow: 0 4px 0 var(--color-press-lip); margin-bottom: 4px;
+    transition: translate 0.08s, box-shadow 0.08s;
+  }
+  .btn:active:not(:disabled) { translate: 0 4px; box-shadow: 0 0 0 var(--color-press-lip); }
+  .btn:disabled { cursor: default; opacity: 0.4; }
+  .btn-brand { background: var(--color-brand); color: #fff; box-shadow: 0 4px 0 var(--color-brand-lip); }
+  .btn-brand:active:not(:disabled) { box-shadow: 0 0 0 var(--color-brand-lip); }
+  .btn-quiet { background: var(--color-surface); color: var(--color-ink); border: 2px solid var(--color-line); box-shadow: 0 4px 0 var(--color-line); }
+  .btn-quiet:active:not(:disabled) { box-shadow: 0 0 0 var(--color-line); }
+
+  .card { background: var(--color-surface); border: 2px solid var(--color-line); border-radius: 1.5rem; padding: 1.25rem; }
+  .app a:focus-visible, .app button:focus-visible, .app input:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  .step-in { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}

@@ -16,8 +16,11 @@ export type StudentReport = {
 
 const percent = (part: number, whole: number) => Math.round((100 * part) / whole);
 
-export const studentReport = async (db: Db, userId: string): Promise<StudentReport> => {
-  const chapters = await db.all<{ chapter: string; answered: number; correct: number }>(
+export type ChapterStats = { chapter: string; answered: number; correct: number };
+
+// Right and answered counts per chapter, from practice and finished tests.
+export const chapterStats = (db: Db, userId: string): Promise<ChapterStats[]> =>
+  db.all<{ chapter: string; answered: number; correct: number }>(
     `SELECT q.chapter AS chapter, COUNT(*) AS answered,
             SUM(CASE WHEN aa.result = 'correct' THEN 1 ELSE 0 END) AS correct
      FROM attempt_answers aa
@@ -28,8 +31,11 @@ export const studentReport = async (db: Db, userId: string): Promise<StudentRepo
      GROUP BY q.chapter`,
     [userId],
   );
+
+export const studentReport = async (db: Db, userId: string): Promise<StudentReport> => {
+  const chapters = await chapterStats(db, userId);
   const tests = await db.first<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM attempts WHERE user_id = ? AND kind = 'mock' AND submitted_at IS NOT NULL",
+    "SELECT COUNT(*) AS n FROM attempts WHERE user_id = ? AND kind = 'mock' AND exam IS NOT 'check' AND submitted_at IS NOT NULL",
     [userId],
   );
   const answered = chapters.reduce((total, c) => total + c.answered, 0);

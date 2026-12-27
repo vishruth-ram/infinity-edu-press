@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type ApiError } from "../lib/api";
+import { Path } from "../components/Path";
 import { SourcePicker, useSources } from "../components/SourcePicker";
 import { TimedTest, type Started, type TestResult } from "../components/TimedTest";
 
@@ -12,7 +13,7 @@ type State = {
   tracks: Record<Track, { unlocked: number; passed: number[] }>;
 };
 
-const TITLES: Record<Track, string> = { main: "JEE Main ladder", advanced: "JEE Advanced ladder" };
+const TITLES: Record<Track, string> = { main: "JEE Main", advanced: "JEE Advanced" };
 
 const PROBLEMS: Record<string, string> = {
   level_locked: "Pass the rung below first.",
@@ -27,8 +28,9 @@ export const Ladder = () => {
   const [test, setTest] = useState<(Started & { track: Track; rung: number }) | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Partial<Record<Track, number>>>({});
 
-  const load = () => api<State>("/api/ladder").then(setState).catch(() => setError("Could not load the ladder."));
+  const load = () => api<State>("/api/ladder").then(setState).catch(() => setError("Could not load the tests."));
   useEffect(() => {
     void load();
   }, []);
@@ -50,48 +52,52 @@ export const Ladder = () => {
     const right = result.review.filter((r) => r.result === "correct").length;
     const passed = (100 * right) / result.review.length >= state.passPercent;
     return (
-      <section className="rounded-lg bg-surface p-4 shadow-sm">
-        <h2 className="text-xl font-semibold">{passed ? "Rung cleared! 🎉" : "So close. Try this rung again."}</h2>
+      <section className="card">
+        <h2 className="text-2xl font-extrabold">{passed ? "Rung cleared! 🎉" : "So close. Try this rung again."}</h2>
         <p className="mt-2">{right} of {result.review.length} right · {result.score} out of {result.maxScore} marks</p>
-        <button onClick={() => { setTest(null); setResult(null); }} className="mt-4 rounded bg-indigo-600 px-4 py-2 text-white">Back to the ladder</button>
+        <button onClick={() => { setTest(null); setResult(null); }} className="mt-4 btn btn-brand">Back to mixed tests</button>
       </section>
     );
   }
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Ladder tests</h2>
+      <h2 className="text-2xl font-extrabold">Mixed tests</h2>
       {state && (
         <p className="text-sm text-muted">
           {state.questions} questions from all chapters · {state.minutes} minutes · get {state.passPercent}% right to climb.
         </p>
       )}
       <SourcePicker chosen={sources} onChange={setSources} />
-      {error && <p className="text-red-600 dark:text-red-400">{error}</p>}
-      {state &&
-        (Object.keys(TITLES) as Track[]).map((track) => (
-          <div key={track} className="rounded-lg bg-surface p-4 shadow-sm">
-            <h3 className="font-semibold">{TITLES[track]}</h3>
-            {/* Reversed so the hardest rung sits on top, like a real ladder. */}
-            <ol className="mt-2 flex flex-col-reverse gap-2">
-              {Array.from({ length: state.rungs }, (_, i) => i + 1).map((rung) => {
-                const { unlocked, passed } = state.tracks[track];
-                return (
-                  <li key={rung}>
-                    <button
-                      onClick={() => begin(track, rung)}
-                      disabled={rung > unlocked}
-                      className="flex w-full justify-between rounded bg-soft px-3 py-2 text-left disabled:opacity-50"
-                    >
-                      <span>Rung {rung}</span>
-                      <span>{passed.includes(rung) ? "✅ Cleared" : rung > unlocked ? "🔒" : "Start →"}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ))}
+      {error && <p className="font-semibold text-bad">{error}</p>}
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        {state &&
+          (Object.keys(TITLES) as Track[]).map((track) => {
+            const { unlocked, passed } = state.tracks[track];
+            const rung = picked[track] ?? unlocked;
+            return (
+              <div key={track} className="space-y-3">
+                <h3 className="rounded-2xl border-2 border-brand px-4 py-3 text-center font-extrabold shadow-[0_4px_0_var(--color-brand)]">{TITLES[track]}</h3>
+                <Path
+                  // Hardest on top, like a real ladder.
+                  nodes={Array.from({ length: state.rungs }, (_, i) => state.rungs - i).map((n) => ({
+                    key: String(n),
+                    label: `Rung ${n}`,
+                    state: passed.includes(n) ? "done" : n > unlocked ? "locked" : "current",
+                  }))}
+                  selected={String(rung)}
+                  onSelect={(key) => setPicked((p) => ({ ...p, [track]: Number(key) }))}
+                >
+                  {rung > unlocked ? (
+                    <p className="font-bold">Pass the rung below first.</p>
+                  ) : (
+                    <button type="button" onClick={() => begin(track, rung)} className="btn btn-brand w-full">Start rung {rung}</button>
+                  )}
+                </Path>
+              </div>
+            );
+          })}
+      </div>
     </section>
   );
 };

@@ -4,6 +4,7 @@ import type { Db } from "../db";
 import { attemptQuestions, chapterLevels, paperFor, poolFor, sourceGroups } from "../bank";
 import { ladderState, startLadder, LADDER } from "../services/ladder";
 import { studentReport } from "../services/progress";
+import { checkAvailable, parseProfile, profileFor, recommend, saveProfile, startCheck } from "../services/onboarding";
 import { json, readJson } from "./json";
 import { createSession, currentUser, readCookie, sessionCookie, SESSION_DAYS } from "./session";
 import { googleAuthUrl, googleProfile } from "./google";
@@ -109,6 +110,25 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
 
   if (method === "GET" && path === "/api/sources") return json({ sources: await sourceGroups(db) });
   if (method === "GET" && path === "/api/report") return json(await studentReport(db, user.id));
+  if (method === "GET" && path === "/api/profile") {
+    const profile = await profileFor(db, user.id);
+    const recommendations = profile ? await recommend(db, user.id, profile) : [];
+    return json({ profile, recommendations, checkAvailable: await checkAvailable(db, user.id, now) });
+  }
+  if (method === "POST" && path === "/api/profile") {
+    const profile = parseProfile(await readJson(request));
+    if (!profile) return json({ error: "bad_request" }, 400);
+    await saveProfile(db, user.id, profile, now);
+    return json({ ok: true });
+  }
+  if (method === "POST" && path === "/api/onboarding/check") {
+    const body = await readJson<{ track: string }>(request);
+    const track = body?.track;
+    if (track !== "main" && track !== "advanced" && track !== "both") return json({ error: "bad_request" }, 400);
+    const result = await startCheck(db, user.id, track, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
   if (method === "GET" && path === "/api/ladder") return json({ ...LADDER, tracks: await ladderState(db, user.id) });
 
   if (method === "POST" && path === "/api/ladder/start") {

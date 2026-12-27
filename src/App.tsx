@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router";
+import { Outlet, Route, Routes } from "react-router";
 import { api } from "./lib/api";
-import { ThemeToggle } from "./components/ThemeToggle";
+import { Shell } from "./components/Shell";
 import { Home } from "./pages/Home";
-import { Chapters } from "./pages/Chapters";
+import { Learn } from "./pages/Learn";
+import { Area } from "./pages/Area";
+import { Chapter } from "./pages/Chapter";
+import { Onboarding } from "./pages/Onboarding";
 import { Practice } from "./pages/Practice";
 import { Mock } from "./pages/Mock";
 import { Plans } from "./pages/Plans";
@@ -25,30 +28,23 @@ export const App = () => {
   if (me === undefined) return <p className="p-6">Loading…</p>;
   if (me === null) return <Home />;
 
+  const refresh = () => api<Me>("/api/me").then(setMe);
+
   return (
-    <div className="mx-auto max-w-3xl p-4">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="text-xl font-bold text-accent">∞ Infinity Edupress</Link>
-        <nav className="flex flex-wrap items-center gap-4 text-sm">
-          <Link to="/">Chapters</Link>
-          <Link to="/ladder">Ladder</Link>
-          <Link to="/mock">Mock test</Link>
-          <Link to="/progress">My progress</Link>
-          <Link to="/plans">Plans</Link>
-          <Link to="/connect">AI apps</Link>
-          <span className="rounded bg-soft px-2 py-0.5">{me.plan === "paid" ? "Paid" : "Free"}</span>
-          <ThemeToggle className="hover:bg-soft" />
-        </nav>
-      </header>
-      <Routes>
-        <Route path="/" element={<Chapters me={me} />} />
-        <Route path="/practice/:chapter/:level" element={<Practice me={me} onUsed={() => api<Me>("/api/me").then(setMe)} />} />
+    <Routes>
+      {/* One thing at a time, without the menu. */}
+      <Route path="/start" element={<Onboarding />} />
+      <Route path="/practice/:chapter/:level" element={<Practice me={me} onUsed={refresh} />} />
+      <Route element={<Shell paid={me.plan === "paid"}><Outlet /></Shell>}>
+        <Route path="/" element={<Learn me={me} />} />
+        <Route path="/area/:area" element={<Area me={me} />} />
+        <Route path="/chapter/:chapter" element={<Chapter me={me} />} />
         <Route path="/ladder" element={<Ladder />} />
         <Route path="/mock" element={<Mock />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/connect" element={<Connect />} />
         <Route path="/plans" element={<Plans plan={me.plan} />} />
-      </Routes>
-    </div>
+      </Route>
+    </Routes>
   );
 };
