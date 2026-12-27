@@ -211,3 +211,17 @@ describe("httpDb", () => {
     await expect(httpDb(settings, fetcher).run("NOPE")).rejects.toThrow("bad sql");
   });
 });
+
+describe("sub-topics", () => {
+  it("stores each question's group and counts them per level", async () => {
+    const { db } = createTestDb();
+    const { drive, add } = fakeDrive();
+    add("clean", "Final clean 1", "root");
+    add("v1", vol(1), "clean", docx(volumeFile("Probability", ["one", "two"]), "2026-12-02T00:00:00Z"));
+    await syncBank(db, drive, "root");
+    expect(await db.all("SELECT DISTINCT subtopic, topic FROM bank_questions")).toEqual([{ subtopic: "Topic", topic: "Mixed" }]);
+    expect(await db.all("SELECT chapter, topic, level, questions FROM bank_topics")).toEqual([
+      { chapter: "Probability (JEE Main)", topic: "Mixed", level: 1, questions: 2 },
+    ]);
+  });
+});

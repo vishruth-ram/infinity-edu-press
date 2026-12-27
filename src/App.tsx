@@ -13,6 +13,7 @@ import { Plans } from "./pages/Plans";
 import { Connect } from "./pages/Connect";
 import { Ladder } from "./pages/Ladder";
 import { Progress } from "./pages/Progress";
+import { Review } from "./pages/Review";
 
 export type Me = { user: { id: string; email: string; name: string | null }; plan: "free" | "paid"; questionsLeftToday: number | null };
 
@@ -41,6 +42,7 @@ export const App = () => {
         <Route path="/chapter/:chapter" element={<Chapter me={me} />} />
         <Route path="/ladder" element={<Ladder />} />
         <Route path="/mock" element={<Mock />} />
+        <Route path="/review/:attempt" element={<Review />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/connect" element={<Connect />} />
         <Route path="/plans" element={<Plans plan={me.plan} />} />

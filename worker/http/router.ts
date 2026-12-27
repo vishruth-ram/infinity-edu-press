@@ -14,6 +14,8 @@ import { createRazorpaySubscription } from "./razorpay";
 import { planFor, applyWebhook } from "../services/billing";
 import { startPractice, answerQuestion, progressFor, isServiceError } from "../services/practice";
 import { startMock, submitMock } from "../services/mock";
+import { CUSTOM, customTest, reviewAttempt, topicTree, type TopicPick } from "../services/custom";
+import { aiState, analyseAttempt, askDoubt, workersAi } from "../services/ai";
 import { isExam } from "../lib/exams";
 import { unlockedLevels } from "../lib/levels";
 import { questionsLeftToday, istDay } from "../lib/entitlements";
@@ -28,6 +30,14 @@ const safeNext = (value: string | null): string | null =>
 const chosenSources = (body: unknown): string[] => {
   const sources = (body as { sources?: unknown } | null)?.sources;
   return Array.isArray(sources) ? sources.filter((s): s is string => typeof s === "string").slice(0, 10) : [];
+};
+
+const chosenPicks = (value: unknown): TopicPick[] | null => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > CUSTOM.maxPicks) return null;
+  const valid = value.every(
+    (p) => typeof p?.chapter === "string" && (p.topic === null || typeof p.topic === "string"),
+  );
+  return valid ? value.map((p) => ({ chapter: p.chapter as string, topic: p.topic as string | null })) : null;
 };
 
 export const handleApi = async (request: Request, env: Env, now = new Date(), fetcher: typeof fetch = fetch): Promise<Response> => {
@@ -83,8 +93,6 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   }
 
   // Everything below needs a signed-in student.
-  if (path === "/api/ai/chat") return json({ error: "coming_soon" }, 503);
-
   if (!path.startsWith("/api/")) return json({ error: "not_found" }, 404);
   const user = await currentUser(db, request, now);
   if (!user) return json({ error: "sign_in_required" }, 401);
@@ -126,6 +134,42 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     const track = body?.track;
     if (track !== "main" && track !== "advanced" && track !== "both") return json({ error: "bad_request" }, 400);
     const result = await startCheck(db, user.id, track, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "GET" && path === "/api/tree") return json({ chapters: await topicTree(db, user.id) });
+
+  if (method === "POST" && path === "/api/custom/start") {
+    const body = await readJson<{ picks: unknown; count: unknown; level: unknown }>(request);
+    const picks = chosenPicks(body?.picks);
+    const count = body?.count;
+    const level = body?.level ?? null;
+    if (!picks || typeof count !== "number" || !Number.isFinite(count) || (level !== null && !(typeof level === "number" && Number.isInteger(level)))) {
+      return json({ error: "bad_request" }, 400);
+    }
+    const result = await customTest(db, user.id, plan, { picks, count, level, sources: chosenSources(body) }, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "GET" && path === "/api/review") {
+    const attemptId = url.searchParams.get("attempt") ?? "";
+    const review = await reviewAttempt(db, user.id, attemptId);
+    return isServiceError(review) ? fail(review) : json({ ...review, ai: await aiState(db, user.id, plan, attemptId, now) });
+  }
+
+  if (method === "POST" && path === "/api/ai/doubt") {
+    const body = await readJson<{ attemptId: string; questionId: string; question: string }>(request);
+    if (!body || typeof body.attemptId !== "string" || typeof body.questionId !== "string" || typeof body.question !== "string") {
+      return json({ error: "bad_request" }, 400);
+    }
+    const result = await askDoubt(db, workersAi(env.AI), user.id, plan, body, now);
+    return isServiceError(result) ? fail(result) : json(result);
+  }
+
+  if (method === "POST" && path === "/api/ai/analysis") {
+    const body = await readJson<{ attemptId: string }>(request);
+    if (!body || typeof body.attemptId !== "string") return json({ error: "bad_request" }, 400);
+    const result = await analyseAttempt(db, workersAi(env.AI), user.id, plan, body.attemptId, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 

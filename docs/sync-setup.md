@@ -71,6 +71,22 @@ If you set up the sync before the volume banks, do these in order:
 The free plan allows 100,000 database writes a day, and this move can need more. If the run fails with a
 limit error, run it again the next day. It carries on from the volumes it finished.
 
+## Adding sub-topics and the AI helper
+
+Do these in order:
+
+1. Merge into `main`. On your computer: `git checkout main`, `git pull`, `npm install`.
+2. `npx cf d1 migrations apply <Database ID>`. Do this **before** deploying. An hourly sync that runs
+   before this step fails harmlessly and repairs itself on the next run.
+3. `npm run deploy`. It adds the Workers AI binding by itself.
+4. **Actions → Sync question bank → Run workflow**. It reads every volume again to save the sub-topics.
+   Until it finishes, the tree offers whole chapters only.
+
+- Sub-topic groups are written in `shared/subtopics.ts`. After changing them, raise `PARSER_VERSION` in
+  `scripts/sync/store.ts` so the next sync regroups the questions.
+- Monthly AI limits are `AI_LIMITS` in `worker/lib/entitlements.ts`.
+- To try the AI on your own computer, run `npx cf auth login` first. It uses your real Cloudflare account.
+
 ## Good to know
 
 - A change in Drive shows up within about an hour. GitHub sometimes starts scheduled runs late.

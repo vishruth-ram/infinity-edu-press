@@ -3,13 +3,14 @@ import type { Db } from "../../worker/db";
 import type { Drive } from "./drive";
 import { parseDocx, type Parsed } from "./parse";
 import { sourceGroup } from "../../shared/sources";
+import { subtopicGroup } from "../../shared/subtopics";
 import { selectVolumeFiles } from "./select";
 
 // Bump this when the parser improves, so unchanged files are read again.
-export const PARSER_VERSION = 4;
+export const PARSER_VERSION = 5;
 
 const READABLE_SHARE = 0.8;
-const ROWS_PER_INSERT = 7; // D1 allows 100 bound values per statement.
+const ROWS_PER_INSERT = 6; // D1 allows 100 bound values per statement.
 const IDS_PER_UPDATE = 90;
 // More volumes vanishing than this looks like a moved or renamed folder.
 const MAX_REMOVED_VOLUMES = 3;
@@ -22,12 +23,12 @@ const chunks = <T>(items: T[], size: number): T[][] =>
 const save = async (db: Db, volume: string, questions: Question[]) => {
   for (const group of chunks(questions, ROWS_PER_INSERT)) {
     await db.run(
-      `INSERT INTO bank_questions (id, chapter, exam, level, type, text, options, answer, solution, pick, source, source_group, volume, active)
-       VALUES ${group.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)").join(", ")}
-       ON CONFLICT (id) DO UPDATE SET active = 1, source = excluded.source, source_group = excluded.source_group, volume = excluded.volume`,
+      `INSERT INTO bank_questions (id, chapter, exam, level, type, text, options, answer, solution, pick, source, source_group, volume, subtopic, topic, active)
+       VALUES ${group.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)").join(", ")}
+       ON CONFLICT (id) DO UPDATE SET active = 1, source = excluded.source, source_group = excluded.source_group, volume = excluded.volume, subtopic = excluded.subtopic, topic = excluded.topic`,
       group.flatMap((q) => [
         q.id, q.chapter, examOf(q.chapter), q.level, q.type, q.text, q.options && JSON.stringify(q.options), q.answer, q.solution,
-        parseInt(q.id.slice(0, 8), 16) / 2 ** 32, q.source ?? null, sourceGroup(q.source), volume,
+        parseInt(q.id.slice(0, 8), 16) / 2 ** 32, q.source ?? null, sourceGroup(q.source), volume, q.subtopic ?? null, subtopicGroup(q.chapter, q.subtopic),
       ]),
     );
   }
@@ -47,6 +48,13 @@ const recordLevels = async (db: Db, chapters: Iterable<string>) => {
     await db.run("DELETE FROM bank_levels WHERE chapter = ?", [chapter]);
     await db.run(
       "INSERT INTO bank_levels (chapter, level) SELECT DISTINCT chapter, level FROM bank_questions WHERE chapter = ? AND active = 1",
+      [chapter],
+    );
+    await db.run("DELETE FROM bank_topics WHERE chapter = ?", [chapter]);
+    await db.run(
+      `INSERT INTO bank_topics (chapter, topic, level, questions)
+       SELECT chapter, topic, level, COUNT(*) FROM bank_questions
+       WHERE chapter = ? AND active = 1 AND topic IS NOT NULL GROUP BY topic, level`,
       [chapter],
     );
   }

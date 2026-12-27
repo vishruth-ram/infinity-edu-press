@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { api, type ApiError } from "../lib/api";
 import { Path } from "../components/Path";
 import { SourcePicker, useSources } from "../components/SourcePicker";
@@ -56,6 +57,7 @@ export const Ladder = () => {
         <h2 className="text-2xl font-extrabold">{passed ? "Rung cleared! 🎉" : "So close. Try this rung again."}</h2>
         <p className="mt-2">{right} of {result.review.length} right · {result.score} out of {result.maxScore} marks</p>
         <button onClick={() => { setTest(null); setResult(null); }} className="mt-4 btn btn-brand">Back to mixed tests</button>
+        <Link to={`/review/${test.attemptId}`} className="mt-4 ml-3 btn btn-quiet">Review answers</Link>
       </section>
     );
   }

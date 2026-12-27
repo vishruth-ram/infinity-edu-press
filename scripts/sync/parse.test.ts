@@ -200,3 +200,15 @@ describe("volume banks", () => {
     ]);
   });
 });
+
+it("keeps each question's sub-topic name from its heading line", () => {
+  const body =
+    para("Level 1", "Heading2") +
+    para("Bayes’ theorem | Numerical | AITS") +
+    para("Q1. Find x.") +
+    para("Answer Key", "Heading1") +
+    table([["1", "5"]]);
+  const [question] = parseDocx(makeDocx(body), "Volume", "JEE Main").questions;
+  expect(question.subtopic).toBe("Bayes’ theorem");
+  expect(question.source).toBe("AITS");
+});
