@@ -12,6 +12,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      AI: bindings.ai(),
       OAUTH_KV: bindings.kv(),
       DB: bindings.d1({ name: "infinity-edu-press-db" }),
       GOOGLE_CLIENT_ID: bindings.secret(),

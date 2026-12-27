@@ -103,6 +103,7 @@ type Draft = {
   n: number;
   chapter: string;
   source: string;
+  subtopic: string;
   level: number | null;
   typeName: string;
   context: Line[];
@@ -185,6 +186,7 @@ export const parseDocx = (bytes: Uint8Array, name: string, exam?: string): Parse
   let level: number | null = null;
   let typeName = "";
   let source = "";
+  let subtopic = "";
   let chapter = name;
   let preamble: Line[] = [];
   let current: Draft | null = null;
@@ -234,6 +236,7 @@ export const parseDocx = (bytes: Uint8Array, name: string, exam?: string): Parse
         if (levelMatch || isHeading) lostPassage = false;
         if (typeMatch) {
           typeName = typeMatch[1];
+          subtopic = line.text.slice(0, typeMatch.index).trim();
           source = typeMatch[2] ?? "";
         }
         if (exam && /^Heading1$/i.test(line.style) && line.text) chapter = `${line.text} (${exam})`;
@@ -254,7 +257,7 @@ export const parseDocx = (bytes: Uint8Array, name: string, exam?: string): Parse
         const n = Number(start[1]);
         const first = { ...line, text: line.text.slice(start[0].length).replace(/^Question\s*:\s*/i, "") };
         const context = passages.find((p) => n >= p.from && n <= p.to)?.lines ?? [];
-        current = { n, chapter, source, level, typeName, context, lines: [...preamble, first] };
+        current = { n, chapter, source, subtopic, level, typeName, context, lines: [...preamble, first] };
         if (lostPassage) first.problem ??= "unreadable paragraph";
         passage = null;
         preamble = [];
@@ -309,11 +312,12 @@ export const parseDocx = (bytes: Uint8Array, name: string, exam?: string): Parse
     if (!rendersAll(equations, [...draft.context, ...draft.lines, ...solutionLines])) { skip("bad latex"); continue; }
 
     const { chapter, source } = draft;
+    const subtopic = restore(draft.subtopic);
     const id = createHash("sha256")
       .update(JSON.stringify([chapter, type, draft.level, text, options, answer, explanation]))
       .digest("hex")
       .slice(0, 16);
-    questions.push({ id, volume: "Drive", chapter, level: draft.level, type, text, options, answer, solution: explanation, flags: [], ...(source ? { source } : {}) });
+    questions.push({ id, volume: "Drive", chapter, level: draft.level, type, text, options, answer, solution: explanation, flags: [], ...(source ? { source } : {}), ...(subtopic ? { subtopic } : {}) });
   }
 
   return { questions, keyCount: Math.max(key.size, count.size), skipped };

@@ -10,6 +10,7 @@ export type Question = {
   solution: string;
   flags: string[];
   source?: string; // where the bank says the question came from
+  subtopic?: string; // the bank's own, very fine, sub-topic name
 };
 
 // What the student sees before answering. The answer and solution stay on the server.
