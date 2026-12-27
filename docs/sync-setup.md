@@ -75,9 +75,11 @@ limit error, run it again the next day. It carries on from the volumes it finish
 
 Do these in order:
 
-1. `npx cf d1 migrations apply <Database ID>`. Do this **before** the new code is deployed or synced.
-2. Merge into `main`, then `npm run deploy`. The deploy adds the Workers AI binding by itself.
-3. **Actions → Sync question bank → Run workflow**. It reads every volume again to save the sub-topics.
+1. Merge into `main`. On your computer: `git checkout main`, `git pull`, `npm install`.
+2. `npx cf d1 migrations apply <Database ID>`. Do this **before** deploying. An hourly sync that runs
+   before this step fails harmlessly and repairs itself on the next run.
+3. `npm run deploy`. It adds the Workers AI binding by itself.
+4. **Actions → Sync question bank → Run workflow**. It reads every volume again to save the sub-topics.
    Until it finishes, the tree offers whole chapters only.
 
 - Sub-topic groups are written in `shared/subtopics.ts`. After changing them, raise `PARSER_VERSION` in
