@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { AREAS } from "../../shared/topics";
-import { FREE_MAX_LEVEL } from "../../worker/lib/entitlements";
 import { LEVEL_MIN_ANSWERS, LEVEL_PASS_RATIO } from "../../worker/lib/levels";
-import { Path, type NodeState } from "../components/Path";
+import { LevelCard } from "../components/LevelCard";
+import { Rungs } from "../components/Rungs";
 import { AreaIcon, ErrorText } from "../components/ui";
-import { practicePath, useChapters } from "../lib/curriculum";
+import { levelState, useChapters } from "../lib/curriculum";
 import { Maths } from "../lib/maths";
 import type { Me } from "../App";
 
@@ -19,10 +19,8 @@ export const Chapter = ({ me }: { me: Me }) => {
   const chapter = chapters.find((c) => c.id === id);
   if (!chapter) return <p className="card">There is no such chapter. <Link to="/" className="font-bold text-accent">Back to all topics</Link></p>;
 
-  const { guide, levels, passed, unlocked } = chapter;
+  const { guide, levels, unlocked } = chapter;
   const level = selected ?? unlocked;
-  const needsPaid = (n: number) => me.plan === "free" && n > FREE_MAX_LEVEL;
-  const stateOf = (n: number): NodeState => (passed.includes(n) ? "done" : n > unlocked || needsPaid(n) ? "locked" : n === unlocked ? "current" : "open");
   const area = AREAS.find((a) => a.id === chapter.area)!;
 
   return (
@@ -72,23 +70,15 @@ export const Chapter = ({ me }: { me: Me }) => {
         )}
       </div>
 
-      <section aria-labelledby="levels" className="order-first md:order-none">
-        <h2 id="levels" className="text-center text-xl font-extrabold">Levels</h2>
-        <p className="text-center text-sm text-muted">
-          Get {LEVEL_PASS_RATIO * 100}% of at least {LEVEL_MIN_ANSWERS} questions right to open the next one.
-        </p>
-        <Path nodes={levels.map((n) => ({ key: String(n), label: `Level ${n}`, state: stateOf(n) }))} selected={String(level)} onSelect={(key) => setSelected(Number(key))}>
-          {needsPaid(level) ? (
-            <>
-              <p className="font-bold">Level {level} is part of the Paid plan.</p>
-              <Link to="/plans" className="btn btn-quiet mt-4 w-full">See plans</Link>
-            </>
-          ) : level > unlocked ? (
-            <p className="font-bold">Pass the level before this one to open it.</p>
-          ) : (
-            <Link to={practicePath(chapter.id, level)} className="btn btn-brand w-full">Start level {level}</Link>
-          )}
-        </Path>
+      <section aria-labelledby="levels" className="order-first space-y-4 md:order-none">
+        <div className="text-center">
+          <h2 id="levels" className="text-xl font-extrabold">Your ladder</h2>
+          <p className="text-sm text-muted">
+            Get {LEVEL_PASS_RATIO * 100}% of at least {LEVEL_MIN_ANSWERS} questions right to climb.
+          </p>
+        </div>
+        <Rungs name={chapter.title} rungs={levels.map((n) => ({ level: n, state: levelState(chapter, me.plan, n) }))} selected={level} onSelect={setSelected} />
+        <LevelCard chapter={chapter} plan={me.plan} level={level} />
       </section>
     </div>
   );

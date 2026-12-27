@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { api, type ApiError } from "../lib/api";
 import { EXAMS, type Exam } from "../../worker/lib/exams";
 import { SourcePicker, useSources } from "../components/SourcePicker";
@@ -41,6 +42,10 @@ export const Mock = () => {
           </div>
         );
       })}
+      <Link to="/ladder" className="card block hover:border-brand">
+        <span className="block text-lg font-extrabold">Mixed tests</span>
+        <span className="block text-sm text-muted">Short timed tests across all chapters, easy to hard.</span>
+      </Link>
       {error && <p className="font-semibold text-bad">{error}</p>}
     </section>
   );

@@ -4,7 +4,6 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
   ["/", "Learn"],
-  ["/ladder", "Ladder"],
   ["/mock", "Mock test"],
   ["/progress", "Progress"],
   ["/plans", "Plans"],

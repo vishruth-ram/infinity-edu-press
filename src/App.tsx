@@ -37,7 +37,7 @@ export const App = () => {
       <Route path="/practice/:chapter/:level" element={<Practice me={me} onUsed={refresh} />} />
       <Route element={<Shell paid={me.plan === "paid"}><Outlet /></Shell>}>
         <Route path="/" element={<Learn me={me} />} />
-        <Route path="/area/:area" element={<Area />} />
+        <Route path="/area/:area" element={<Area me={me} />} />
         <Route path="/chapter/:chapter" element={<Chapter me={me} />} />
         <Route path="/ladder" element={<Ladder />} />
         <Route path="/mock" element={<Mock />} />

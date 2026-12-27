@@ -13,7 +13,7 @@ type State = {
   tracks: Record<Track, { unlocked: number; passed: number[] }>;
 };
 
-const TITLES: Record<Track, string> = { main: "JEE Main ladder", advanced: "JEE Advanced ladder" };
+const TITLES: Record<Track, string> = { main: "JEE Main", advanced: "JEE Advanced" };
 
 const PROBLEMS: Record<string, string> = {
   level_locked: "Pass the rung below first.",
@@ -30,7 +30,7 @@ export const Ladder = () => {
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Partial<Record<Track, number>>>({});
 
-  const load = () => api<State>("/api/ladder").then(setState).catch(() => setError("Could not load the ladder."));
+  const load = () => api<State>("/api/ladder").then(setState).catch(() => setError("Could not load the tests."));
   useEffect(() => {
     void load();
   }, []);
@@ -55,14 +55,14 @@ export const Ladder = () => {
       <section className="card">
         <h2 className="text-2xl font-extrabold">{passed ? "Rung cleared! 🎉" : "So close. Try this rung again."}</h2>
         <p className="mt-2">{right} of {result.review.length} right · {result.score} out of {result.maxScore} marks</p>
-        <button onClick={() => { setTest(null); setResult(null); }} className="mt-4 btn btn-brand">Back to the ladder</button>
+        <button onClick={() => { setTest(null); setResult(null); }} className="mt-4 btn btn-brand">Back to mixed tests</button>
       </section>
     );
   }
 
   return (
     <section className="space-y-3">
-      <h2 className="text-2xl font-extrabold">Ladder tests</h2>
+      <h2 className="text-2xl font-extrabold">Mixed tests</h2>
       {state && (
         <p className="text-sm text-muted">
           {state.questions} questions from all chapters · {state.minutes} minutes · get {state.passPercent}% right to climb.

@@ -103,7 +103,7 @@ export const Learn = ({ me }: { me: Me }) => {
                     <span className="block text-lg font-extrabold">{area.title}</span>
                     <span className="block text-sm text-muted">{area.blurb}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-bold text-accent">See path</span>
+                  <span className="shrink-0 text-sm font-bold text-accent">Open ladder</span>
                 </Link>
                 <ul className="mt-2 space-y-2">
                   {list.map((c) => (

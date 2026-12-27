@@ -22,6 +22,8 @@ covering content. A new student is shown what to work on first.
    and automatic labelling makes mistakes. Can be added later.
 
 ## Decisions
+- The ladder belongs to a topic: clicking a topic opens a tree with one ladder of levels per chapter
+  (owner, during the build). The mixed-chapter tests move under "Mock test".
 - Areas come from the chapter name (a keyword list in code); anything unmatched goes to "More topics".
 - Explanations are written into the code, matched to chapters by the same keywords. A chapter with
   no match shows no explanation rather than a wrong one.
