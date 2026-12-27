@@ -5,6 +5,7 @@ import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
 import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
 import { SourcePicker, useSources } from "../components/SourcePicker";
+import { AskDoubt } from "../components/AskDoubt";
 import { ErrorText, Focus } from "../components/ui";
 import { chapterPath } from "../lib/curriculum";
 import { describeChapter } from "../../shared/topics";
@@ -125,6 +126,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
               {feedback.result === "correct" ? "Correct! +4" : `Not quite. Answer: ${shownAnswer(feedback.answer, question.order)}`}
             </p>
             <div className="mt-2 overflow-x-auto whitespace-pre-line"><Maths text={feedback.solution} /></div>
+            <AskDoubt attemptId={session.attemptId} questionId={question.id} />
           </div>
         )}
         {error && <ErrorText>{error}</ErrorText>}

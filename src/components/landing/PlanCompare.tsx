@@ -1,11 +1,12 @@
-import { FREE_DAILY_QUESTION_LIMIT, FREE_MAX_LEVEL, FREE_MOCKS_PER_MONTH } from "../../../worker/lib/entitlements";
+import { AI_LIMITS, FREE_DAILY_QUESTION_LIMIT, FREE_MAX_LEVEL, FREE_MOCKS_PER_MONTH } from "../../../worker/lib/entitlements";
 import { LEVELS_PER_CHAPTER } from "../../../worker/lib/levels";
 
 const ROWS: [string, string, string][] = [
   ["Questions per day", `${FREE_DAILY_QUESTION_LIMIT}`, "Unlimited"],
   ["Levels per chapter", `1–${FREE_MAX_LEVEL}`, `1–${LEVELS_PER_CHAPTER}`],
   ["Mock tests", `${FREE_MOCKS_PER_MONTH} per month`, "Unlimited"],
-  ["AI assistant", "—", "Coming soon"],
+  ["AI doubts per month", `${AI_LIMITS.free.doubts}`, `${AI_LIMITS.paid.doubts}`],
+  ["AI test analyses per month", `${AI_LIMITS.free.analyses}`, `${AI_LIMITS.paid.analyses}`],
   ["Connect to ChatGPT / Claude (read-only)", "Included", "Included"],
 ];
 

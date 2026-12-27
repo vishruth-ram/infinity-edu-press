@@ -9,16 +9,24 @@ import { isServiceError, type ServiceError } from "./practice";
 
 export const AI_MODEL = "@cf/ibm-granite/granite-4.0-h-micro";
 export const MAX_DOUBT_LENGTH = 500;
-const MAX_REPLY_TOKENS = 600;
+const MAX_REPLY_TOKENS = 800;
 
 export type Message = { role: "system" | "user"; content: string };
 export type Ask = (messages: Message[]) => Promise<string>;
+
+// The model uses markdown and \[ \] maths even when asked not to; the site draws only $ maths.
+export const tidy = (text: string): string =>
+  text
+    .replace(/\\\[\s*([\s\S]+?)\s*\\\]/g, (_, maths: string) => `$$${maths}$$`)
+    .replace(/\\\(\s*([\s\S]+?)\s*\\\)/g, (_, maths: string) => `$${maths}$`)
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1");
 
 export const readReply = (result: unknown): string => {
   const reply = result as { response?: unknown; choices?: { message?: { content?: unknown } }[] } | null;
   const text = reply?.response ?? reply?.choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text.trim()) throw new Error("the model sent no text");
-  return text.trim();
+  return tidy(text.trim());
 };
 
 export const workersAi =
@@ -94,7 +102,7 @@ export const aiState = async (
   ),
 });
 
-const PLAIN = "Use simple English and short steps. No markdown. Write any maths between single dollar signs in LaTeX.";
+const PLAIN = "Use simple English and short steps. Keep the whole reply under 150 words. No headings, no markdown. Write any maths between single dollar signs in LaTeX.";
 
 const describe = (q: ReviewQuestion): string =>
   [
@@ -132,7 +140,7 @@ export const askDoubt = async (
     [
       {
         role: "system",
-        content: `You help a student preparing for the JEE maths exam understand a solution. Rely on the official solution given. Do not invent a different answer. If the doubt is not about this question or its maths, say you can only help with this question. ${PLAIN}`,
+        content: `You help a student preparing for the JEE maths exam understand a solution. Rely on the official solution given. Do not invent a different answer. Answer the doubt directly without repeating the whole solution. Name options by what they say, not by their letters. If the doubt is not about this question or its maths, say you can only help with this question. ${PLAIN}`,
       },
       { role: "user", content: `${describe(found)}\n\nMy doubt: ${question}` },
     ],
@@ -174,7 +182,7 @@ export const analyseAttempt = async (
     [
       {
         role: "system",
-        content: `You are a kind JEE maths coach. From the test results, say in under 180 words what went well, what to work on first, and three next steps. Use only the facts given. ${PLAIN}`,
+        content: `You are a kind JEE maths coach. From the test results, say what went well, what to work on first, and three next steps. Use only the facts given. ${PLAIN}`,
       },
       { role: "user", content: summary },
     ],

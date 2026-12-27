@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
-import { AREAS, describeChapter, type Track } from "../../shared/topics";
-import { AreaIcon, ErrorText, ProgressBar } from "../components/ui";
+import { Link, Navigate, useNavigate } from "react-router";
+import { describeChapter, type Track } from "../../shared/topics";
+import { AreaIcon, ErrorText } from "../components/ui";
+import { BuildTest } from "../components/BuildTest";
+import { TimedTest, type Started } from "../components/TimedTest";
 import { chapterPath, practicePath, skippedOnboarding, useChapters, useProfile, type ProfileState } from "../lib/curriculum";
 import type { Me } from "../App";
 
@@ -60,14 +62,15 @@ export const Learn = ({ me }: { me: Me }) => {
   const { chapters, failed } = useChapters();
   const { state, failed: profileFailed } = useProfile();
   const [picked, setPicked] = useState<Track | null>(null);
+  const [test, setTest] = useState<Started | null>(null);
+  const navigate = useNavigate();
 
+  if (test) return <TimedTest test={test} onDone={() => navigate(`/review/${test.attemptId}`)} />;
   if (failed) return <ErrorText>Could not load your chapters. Refresh to try again.</ErrorText>;
   if (!chapters || (!state && !profileFailed)) return <p className="text-muted">Loading your path…</p>;
   if (state && !state.profile && chapters.length > 0 && !skippedOnboarding()) return <Navigate to="/start" replace />;
 
   const track = picked ?? state?.profile?.track ?? "both";
-  const inTrack = chapters.filter((c) => track === "both" || c.exam === track || c.exam === null);
-  const shown = inTrack.length ? inTrack : chapters;
 
   return (
     <div className="space-y-8">
@@ -76,7 +79,7 @@ export const Learn = ({ me }: { me: Me }) => {
       <section aria-labelledby="all-topics" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="all-topics" className="text-2xl font-extrabold">All topics</h2>
+            <h2 id="all-topics" className="text-2xl font-extrabold">Build your test</h2>
             <p className="text-sm text-muted">
               {me.questionsLeftToday === null ? "Unlimited questions today." : `${me.questionsLeftToday} free questions left today.`}
             </p>
@@ -90,38 +93,11 @@ export const Learn = ({ me }: { me: Me }) => {
           </div>
         </div>
 
-        {chapters.length === 0 && <p className="card">Questions are on the way.</p>}
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          {AREAS.map((area) => {
-            const list = shown.filter((c) => c.area === area.id);
-            if (list.length === 0) return null;
-            return (
-              <article key={area.id} className="card p-3">
-                <Link to={`/area/${area.id}`} className="flex items-center gap-4 rounded-2xl p-2 hover:bg-soft">
-                  <AreaIcon area={area.id} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-extrabold">{area.title}</span>
-                    <span className="block text-sm text-muted">{area.blurb}</span>
-                  </span>
-                  <span className="shrink-0 text-sm font-bold text-accent">Open ladder</span>
-                </Link>
-                <ul className="mt-2 space-y-2">
-                  {list.map((c) => (
-                    <li key={c.id}>
-                      <Link to={chapterPath(c.id)} className="block rounded-2xl bg-soft px-4 py-3 hover:outline-2 hover:outline-brand">
-                        <span className="flex justify-between gap-2 font-bold">
-                          {c.title}
-                          {track === "both" && c.exam && <span className="text-xs font-semibold text-muted">{c.exam === "main" ? "Main" : "Advanced"}</span>}
-                        </span>
-                        {c.passed.length > 0 && <ProgressBar value={c.passed.length / c.levels.length} label={`${c.title} levels passed`} className="mt-2 bg-surface" />}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
+        {chapters.length === 0 ? (
+          <p className="card">Questions are on the way.</p>
+        ) : (
+          <BuildTest plan={me.plan} track={track} onStart={setTest} />
+        )}
       </section>
     </div>
   );

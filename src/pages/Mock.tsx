@@ -21,7 +21,7 @@ export const Mock = () => {
     }
   };
 
-  if (result) return <section className="card"><h2 className="text-2xl font-extrabold">Mock score: {result.score} out of {result.maxScore}</h2></section>;
+  if (result) return <section className="card"><h2 className="text-2xl font-extrabold">Mock score: {result.score} out of {result.maxScore}</h2>{started && <Link to={`/review/${started.attemptId}`} className="mt-4 btn btn-brand">Review answers</Link>}</section>;
   if (started) return <TimedTest test={started} onDone={setResult} />;
 
   return (

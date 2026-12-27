@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "../testing/sqlite-db";
 import type { Db } from "../db";
-import { analyseAttempt, askDoubt, aiState, readReply, type Ask } from "./ai";
+import { analyseAttempt, askDoubt, aiState, readReply, tidy, type Ask } from "./ai";
 import { isServiceError } from "./practice";
 
 const now = new Date("2026-12-27T06:00:00Z");
@@ -78,6 +78,11 @@ describe("AI helper", () => {
     expect(again.usage.analyses).toEqual({ used: 1, limit: 2 });
     expect(prompts).toHaveLength(1);
     expect(prompts[0]).toContain("Bayes: 0 of 1");
+  });
+
+  it("turns the model's markdown and maths marks into ones the site can draw", () => {
+    const raw = "### Step 1\n**Add** them:\n\\[\n\\frac{1}{2}\n\\]\nso \\(x=1\\).";
+    expect(tidy(raw)).toBe("Step 1\nAdd them:\n$$\\frac{1}{2}$$\nso $x=1$.");
   });
 
   it("reads both reply shapes Workers AI uses", () => {
