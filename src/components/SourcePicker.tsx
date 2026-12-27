@@ -35,7 +35,7 @@ export const SourcePicker = ({ chosen, onChange }: { chosen: string[]; onChange:
 
   if (sources.length === 0) return null;
   const toggle = (group: string) => onChange(chosen.includes(group) ? chosen.filter((g) => g !== group) : [...chosen, group]);
-  const chip = (on: boolean) => `rounded-full px-3 py-1 text-sm ${on ? "bg-indigo-600 text-white" : "bg-soft"}`;
+  const chip = (on: boolean) => `cursor-pointer rounded-full border-2 px-3 py-1 text-sm font-semibold ${on ? "border-brand bg-accent-soft text-accent" : "border-line"}`;
 
   return (
     <fieldset className="my-3">

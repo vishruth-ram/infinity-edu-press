@@ -26,7 +26,7 @@ covering content. A new student is shown what to work on first.
 - Explanations are written into the code, matched to chapters by the same keywords. A chapter with
   no match shows no explanation rather than a wrong one.
 - The quick check is marked on the server, does not use the daily free questions, and is limited
-  to once a day so it cannot be used to read unlimited solutions.
+  to once a day so it cannot be used to draw unlimited free questions.
 - The student's exam and confidence are stored in D1 (`profiles`). Recommendations are computed
   on each visit from the profile and every finished answer, so they move as the student practises.
 - Onboarding can be skipped and retaken.

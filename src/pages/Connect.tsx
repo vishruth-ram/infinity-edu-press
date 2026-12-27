@@ -24,18 +24,18 @@ export const Connect = () => {
   if (!data) return <p>Loading…</p>;
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-lg bg-surface p-4 shadow-sm">
-        <h2 className="text-xl font-semibold">Connect ChatGPT, Claude and other AI apps 🤖</h2>
+      <div className="card">
+        <h2 className="text-2xl font-extrabold">Connect ChatGPT, Claude and other AI apps 🤖</h2>
         <p className="mt-2 text-sm text-muted">
           Add this address as a custom MCP connector in your AI app. When it asks, sign in and press Allow. It can only <strong>read</strong> your results.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <code className="rounded bg-soft px-2 py-1 text-sm break-all">{data.mcpUrl}</code>
-          <button type="button" onClick={copy} className="rounded-lg border border-line px-3 py-1 text-sm">{copied ? "Copied ✓" : "Copy"}</button>
+          <button type="button" onClick={copy} className="cursor-pointer rounded-full border-2 border-line px-3 py-1 text-sm font-bold">{copied ? "Copied ✓" : "Copy"}</button>
         </div>
       </div>
-      <div className="rounded-lg bg-surface p-4 shadow-sm">
-        <h3 className="font-semibold">Connected apps</h3>
+      <div className="card">
+        <h3 className="text-lg font-extrabold">Connected apps</h3>
         {data.connections.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Nothing connected yet.</p>
         ) : (
@@ -43,7 +43,7 @@ export const Connect = () => {
             {data.connections.map((c) => (
               <li key={c.id} className="flex items-center justify-between py-2 text-sm">
                 <span>{c.name}</span>
-                <button type="button" onClick={() => disconnect(c.id)} className="rounded border border-red-300 px-2 py-1 text-red-700 dark:text-red-400">Disconnect</button>
+                <button type="button" onClick={() => disconnect(c.id)} className="cursor-pointer rounded-full border-2 border-line px-3 py-1 font-bold text-bad">Disconnect</button>
               </li>
             ))}
           </ul>
