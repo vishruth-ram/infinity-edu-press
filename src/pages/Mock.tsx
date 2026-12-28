@@ -2,22 +2,22 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api, type ApiError } from "../lib/api";
 import { EXAMS, type Exam } from "../../worker/lib/exams";
-import { SourcePicker, useSources } from "../components/SourcePicker";
+import { KindPicker, useKind } from "../components/KindPicker";
 import { TimedTest, type Started, type TestResult } from "../components/TimedTest";
 
 export const Mock = () => {
   const [started, setStarted] = useState<Started | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sources, setSources] = useSources();
+  const [kind, setKind] = useKind();
 
   const begin = async (exam: Exam) => {
     setError(null);
     try {
-      setStarted(await api<Started>("/api/mock/start", { body: { exam, sources } }));
+      setStarted(await api<Started>("/api/mock/start", { body: { exam, kind } }));
     } catch (e) {
       const err = e as ApiError;
-      setError(err.error === "mock_limit_reached" ? "Free plan includes one mock a month. Go Paid for unlimited mocks." : err.error === "no_questions" ? "No questions for this exam from your chosen sources." : "Could not start the mock.");
+      setError(err.error === "mock_limit_reached" ? "Free plan includes one mock a month. Go Paid for unlimited mocks." : err.error === "no_questions" ? "No questions of this type for this exam yet." : "Could not start the mock.");
     }
   };
 
@@ -27,7 +27,7 @@ export const Mock = () => {
   return (
     <section className="space-y-3">
       <h2 className="text-2xl font-extrabold">Mock tests</h2>
-      <SourcePicker chosen={sources} onChange={setSources} />
+      <KindPicker chosen={kind} onChange={setKind} />
       {(Object.keys(EXAMS) as Exam[]).map((exam) => {
         const { title, sections, minutes, marking } = EXAMS[exam];
         const count = sections.reduce((total, section) => total + section.count, 0);

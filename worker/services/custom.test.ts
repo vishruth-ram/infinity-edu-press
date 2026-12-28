@@ -38,7 +38,7 @@ describe("custom tests", () => {
   });
 
   const start = (plan: "free" | "paid", topic: string | null, level: number | null = null, count = 10) =>
-    customTest(db, "u1", plan, { picks: pick(topic), count, level, sources: [] }, now);
+    customTest(db, "u1", plan, { picks: pick(topic), count, level, kind: "practice" }, now);
 
   it("draws only from the picked sub-topic", async () => {
     expect(served(await start("paid", "Bayes"))).toEqual(["a1", "a2"]);

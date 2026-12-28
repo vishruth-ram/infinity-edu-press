@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api, type ApiError } from "../lib/api";
 import { Path } from "../components/Path";
-import { SourcePicker, useSources } from "../components/SourcePicker";
+import { KindPicker, useKind } from "../components/KindPicker";
 import { TimedTest, type Started, type TestResult } from "../components/TimedTest";
 
 type Track = "main" | "advanced";
@@ -20,12 +20,12 @@ const PROBLEMS: Record<string, string> = {
   level_locked: "Pass the rung below first.",
   level_requires_paid: "Rungs 3 and 4 need the Paid plan.",
   daily_limit_reached: "You've used today's free questions. Come back tomorrow or go Paid.",
-  no_questions: "No questions from your chosen sources on this rung. Pick more sources.",
+  no_questions: "No questions of this type on this rung yet.",
 };
 
 export const Ladder = () => {
   const [state, setState] = useState<State | null>(null);
-  const [sources, setSources] = useSources();
+  const [kind, setKind] = useKind();
   const [test, setTest] = useState<(Started & { track: Track; rung: number }) | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export const Ladder = () => {
   const begin = async (track: Track, rung: number) => {
     setError(null);
     try {
-      const data = await api<Started>("/api/ladder/start", { body: { exam: track, rung, sources } });
+      const data = await api<Started>("/api/ladder/start", { body: { exam: track, rung, kind } });
       setTest({ ...data, track, rung });
       setResult(null);
     } catch (e) {
@@ -70,7 +70,7 @@ export const Ladder = () => {
           {state.questions} questions from all chapters · {state.minutes} minutes · get {state.passPercent}% right to climb.
         </p>
       )}
-      <SourcePicker chosen={sources} onChange={setSources} />
+      <KindPicker chosen={kind} onChange={setKind} />
       {error && <p className="font-semibold text-bad">{error}</p>}
       <div className="grid items-start gap-6 md:grid-cols-2">
         {state &&

@@ -1,6 +1,7 @@
+import type { Kind } from "../../shared/kinds";
 import type { Plan, PublicQuestion, Question } from "../../shared/types";
 import { MIXED } from "../../shared/subtopics";
-import { attemptQuestions, chapterLevels } from "../bank";
+import { attemptQuestions, chapterLevels, ofKind } from "../bank";
 import type { Db } from "../db";
 import { canAccessLevel, FREE_MAX_LEVEL, istDay, questionsLeftToday } from "../lib/entitlements";
 import { recordServed, toPublic, type ServiceError } from "./practice";
@@ -13,7 +14,7 @@ export const CUSTOM = { maxQuestions: 30, maxPicks: 200, minutesEach: 2 };
 
 // topic null means the whole chapter.
 export type TopicPick = { chapter: string; topic: string | null };
-export type CustomInput = { picks: TopicPick[]; count: number; level: number | null; sources: readonly string[] };
+export type CustomInput = { picks: TopicPick[]; count: number; level: number | null; kind: Kind };
 
 export type TopicNode = { topic: string; levels: Record<number, number>; answered: number; correct: number };
 export type ChapterNode = { chapter: string; levels: number[]; topics: TopicNode[] };
@@ -51,7 +52,7 @@ export const customTest = async (
   db: Db,
   userId: string,
   plan: Plan,
-  { picks, count, level, sources }: CustomInput,
+  { picks, count, level, kind }: CustomInput,
   now: Date,
   newId: () => string = () => crypto.randomUUID(),
 ): Promise<{ attemptId: string; questions: PublicQuestion[]; durationMinutes: number } | ServiceError> => {
@@ -76,14 +77,13 @@ export const customTest = async (
      WHERE q.active = 1 AND q.chapter IN (SELECT value FROM json_each(?))
        AND (q.chapter IN (SELECT value FROM json_each(?)) OR q.chapter || char(31) || q.topic IN (SELECT value FROM json_each(?)))
        ${levels ? "AND q.level IN (SELECT value FROM json_each(?))" : ""}
-       ${sources.length ? "AND q.source_group IN (SELECT value FROM json_each(?))" : ""}
+       ${ofKind(kind)}
      ORDER BY RANDOM() LIMIT ?`,
     [
       JSON.stringify(chapters),
       JSON.stringify(whole),
       JSON.stringify(parts),
       ...(levels ? [JSON.stringify(levels)] : []),
-      ...(sources.length ? [JSON.stringify(sources)] : []),
       wanted,
     ],
   );

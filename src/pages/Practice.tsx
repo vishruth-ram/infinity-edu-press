@@ -4,7 +4,7 @@ import { shownAnswer } from "../../shared/options";
 import { api, type ApiError } from "../lib/api";
 import { Maths } from "../lib/maths";
 import { AnswerInput, type PublicQuestion } from "../components/AnswerInput";
-import { SourcePicker, useSources } from "../components/SourcePicker";
+import { KindPicker, useKind } from "../components/KindPicker";
 import { AskDoubt } from "../components/AskDoubt";
 import { ErrorText, Focus } from "../components/ui";
 import { chapterPath } from "../lib/curriculum";
@@ -17,7 +17,7 @@ const PRESETS = [5, 10, 20, 30];
 export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
   const { chapter = "", level = "1" } = useParams();
   const [count, setCount] = useState(10);
-  const [sources, setSources] = useSources();
+  const [kind, setKind] = useKind();
   const [session, setSession] = useState<{ attemptId: string; questions: PublicQuestion[] } | null>(null);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
     setError(null);
     try {
       const data = await api<{ attemptId: string; questions: PublicQuestion[] }>("/api/practice/start", {
-        body: { chapter, level: Number(level), count, sources },
+        body: { chapter, level: Number(level), count, kind },
       });
       setSession(data);
       setIndex(0);
@@ -38,7 +38,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
       onUsed();
     } catch (e) {
       const err = e as ApiError;
-      setError(err.error === "daily_limit_reached" ? "You've used today's free questions. Come back tomorrow or go Paid." : err.error === "level_locked" ? "This level is locked. Pass the previous level first." : err.error === "level_requires_paid" ? "This level needs the Paid plan." : err.error === "no_questions" ? "No questions from your chosen sources at this level. Pick more sources." : "Could not start. Try again.");
+      setError(err.error === "daily_limit_reached" ? "You've used today's free questions. Come back tomorrow or go Paid." : err.error === "level_locked" ? "This level is locked. Pass the previous level first." : err.error === "level_requires_paid" ? "This level needs the Paid plan." : err.error === "no_questions" ? "No questions of this type at this level yet." : "Could not start. Try again.");
     }
   };
 
@@ -75,7 +75,7 @@ export const Practice = ({ me, onUsed }: { me: Me; onUsed: () => void }) => {
       <Focus progress={0} close={back}>
         <div className="flex flex-1 flex-col gap-4">
           <h1 className="text-3xl font-extrabold text-balance">{title}, level {level}</h1>
-          <SourcePicker chosen={sources} onChange={setSources} />
+          <KindPicker chosen={kind} onChange={setKind} />
           <p className="font-bold">How many questions?</p>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((n) => (

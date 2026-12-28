@@ -2,7 +2,6 @@ import type { Question } from "../../shared/types";
 import type { Db } from "../../worker/db";
 import type { Drive } from "./drive";
 import { parseDocx, type Parsed } from "./parse";
-import { sourceGroup } from "../../shared/sources";
 import { subtopicGroup } from "../../shared/subtopics";
 import { selectVolumeFiles } from "./select";
 
@@ -28,7 +27,7 @@ const save = async (db: Db, volume: string, questions: Question[]) => {
        ON CONFLICT (id) DO UPDATE SET active = 1, source = excluded.source, source_group = excluded.source_group, volume = excluded.volume, subtopic = excluded.subtopic, topic = excluded.topic`,
       group.flatMap((q) => [
         q.id, q.chapter, examOf(q.chapter), q.level, q.type, q.text, q.options && JSON.stringify(q.options), q.answer, q.solution,
-        parseInt(q.id.slice(0, 8), 16) / 2 ** 32, q.source ?? null, sourceGroup(q.source), volume, q.subtopic ?? null, subtopicGroup(q.chapter, q.subtopic),
+        parseInt(q.id.slice(0, 8), 16) / 2 ** 32, q.source ?? null, volume.endsWith(" PYQ") ? "PYQ" : "Practice", volume, q.subtopic ?? null, subtopicGroup(q.chapter, q.subtopic),
       ]),
     );
   }
@@ -75,7 +74,7 @@ export const syncBank = async (
   db: Db,
   drive: Drive,
   rootId: string,
-  options: { allowBigRemoval?: boolean } = {},
+  options: { allowBigRemoval?: boolean; rereadAll?: boolean } = {},
 ): Promise<SyncResult> => {
   const selected = await selectVolumeFiles(drive, rootId);
   // An empty listing means a sharing or folder mistake, not that every volume was removed.
@@ -91,7 +90,7 @@ export const syncBank = async (
 
   for (const { file, volume, exam } of selected) {
     const version = `${file.modifiedTime}#${PARSER_VERSION}`;
-    if (seen.get(volume) === `${file.id} ${version}`) continue;
+    if (!options.rereadAll && seen.get(volume) === `${file.id} ${version}`) continue;
 
     let parsed: Parsed;
     try {
