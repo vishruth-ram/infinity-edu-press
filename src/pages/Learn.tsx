@@ -7,7 +7,7 @@ import { TimedTest, type Started } from "../components/TimedTest";
 import { chapterPath, practicePath, skippedOnboarding, useChapters, useProfile, type ProfileState } from "../lib/curriculum";
 import type { Me } from "../App";
 
-const TRACKS: [Track, string][] = [["both", "All"], ["main", "JEE Main"], ["advanced", "JEE Advanced"]];
+const TRACKS: [Exclude<Track, "both">, string][] = [["main", "JEE Main"], ["advanced", "JEE Advanced"]];
 
 const StartHere = ({ state }: { state: ProfileState }) => {
   if (!state.profile)
@@ -61,7 +61,7 @@ const StartHere = ({ state }: { state: ProfileState }) => {
 export const Learn = ({ me }: { me: Me }) => {
   const { chapters, failed } = useChapters();
   const { state, failed: profileFailed } = useProfile();
-  const [picked, setPicked] = useState<Track | null>(null);
+  const [picked, setPicked] = useState<Exclude<Track, "both"> | null>(null);
   const [test, setTest] = useState<Started | null>(null);
   const navigate = useNavigate();
 
@@ -70,7 +70,7 @@ export const Learn = ({ me }: { me: Me }) => {
   if (!chapters || (!state && !profileFailed)) return <p className="text-muted">Loading your path…</p>;
   if (state && !state.profile && chapters.length > 0 && !skippedOnboarding()) return <Navigate to="/start" replace />;
 
-  const track = picked ?? state?.profile?.track ?? "both";
+  const track = picked ?? (state?.profile?.track === "advanced" ? "advanced" : "main");
 
   return (
     <div className="space-y-8">

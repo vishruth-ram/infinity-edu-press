@@ -87,6 +87,20 @@ Do these in order:
 - Monthly AI limits are `AI_LIMITS` in `worker/lib/entitlements.ts`.
 - To try the AI on your own computer, run `npx cf auth login` first. It uses your real Cloudflare account.
 
+## Practice banks and PYQ banks
+
+| Kind | File name (inside a "Final clean" folder) |
+|------|------------------------------------------|
+| Practice | `JEE_Main_Vol1_Maths_Bank.docx`, `JEE_Advanced_Vol1_Maths_Bank.docx` |
+| PYQ | `JEE_Main_Vol1_Maths_PYQ.docx`, `JEE_Advanced_Vol1_Maths_PYQ.docx` |
+
+A PYQ file uses the same layout as a practice bank: chapter as Heading 1, `Level N` headings, a
+`Sub-topic | type | source` line, numbered questions, then `Answer Key` and `Solutions`. A question
+without a level is skipped. The website shows PYQs as "coming soon" until one PYQ file has synced.
+
+**Changes:** save the change in the Word file. The next sync replaces the old questions. A change made
+only in a PDF is not read. To replace everything now, run the workflow and tick `reread_all`.
+
 ## Good to know
 
 - A change in Drive shows up within about an hour. GitHub sometimes starts scheduled runs late.

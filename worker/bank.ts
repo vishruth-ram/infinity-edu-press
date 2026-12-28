@@ -1,3 +1,4 @@
+import type { Kind } from "../shared/kinds";
 import type { Question } from "../shared/types";
 import type { Db } from "./db";
 import { sampleRandom } from "./lib/sample";
@@ -40,15 +41,14 @@ export const chapterLevels = async (db: Db): Promise<ChapterLevels[]> => {
   return [...chapters].map(([chapter, levels]) => ({ chapter, levels }));
 };
 
-// SQL that keeps only the sources a student chose. No choice means every source.
-const fromSources = (sources: readonly string[]) =>
-  sources.length ? ` AND q.source_group IN (${sources.map(() => "?").join(", ")})` : "";
+// SQL that keeps one kind of question. The kind is stored in source_group.
+export const ofKind = (kind: Kind) => ` AND q.source_group ${kind === "pyq" ? "=" : "IS NOT"} 'PYQ'`;
 
-export const sourceGroups = (db: Db): Promise<{ group: string; questions: number }[]> =>
-  db.all('SELECT source_group AS "group", SUM(questions) AS questions FROM bank_sources GROUP BY source_group ORDER BY source_group');
+export const hasPyqs = async (db: Db): Promise<boolean> =>
+  (await db.first("SELECT 1 FROM bank_sources WHERE source_group = 'PYQ' AND questions > 0")) !== null;
 
-export const poolFor = (db: Db, chapter: string, level: number, sources: readonly string[] = []): Promise<Question[]> =>
-  select(db, `WHERE q.active = 1 AND q.chapter = ? AND q.level = ?${fromSources(sources)}`, [chapter, level, ...sources]);
+export const poolFor = (db: Db, chapter: string, level: number, kind: Kind = "practice"): Promise<Question[]> =>
+  select(db, `WHERE q.active = 1 AND q.chapter = ? AND q.level = ?${ofKind(kind)}`, [chapter, level]);
 
 // Takes rows in their fixed random order from a random starting point, wrapping round.
 export const draw = async (db: Db, where: string, params: unknown[], count: number): Promise<Question[]> => {
@@ -60,16 +60,16 @@ export const draw = async (db: Db, where: string, params: unknown[], count: numb
 };
 
 // A mock paper: each section's count of its type, mixed into no fixed order. A section short of its type is made up from the same exam.
-export const paperFor = async (db: Db, exam: Exam, sources: readonly string[] = []): Promise<Question[]> => {
+export const paperFor = async (db: Db, exam: Exam, kind: Kind = "practice"): Promise<Question[]> => {
   const { bank, sections } = EXAMS[exam];
-  const chosen = fromSources(sources);
+  const chosen = ofKind(kind);
   const paper: Question[] = [];
-  for (const { type, count } of sections) paper.push(...(await draw(db, `q.exam = ? AND q.type = ?${chosen}`, [bank, type, ...sources], count)));
+  for (const { type, count } of sections) paper.push(...(await draw(db, `q.exam = ? AND q.type = ?${chosen}`, [bank, type], count)));
 
   const wanted = sections.reduce((total, section) => total + section.count, 0);
   if (paper.length < wanted) {
     const not = paper.length ? ` AND q.id NOT IN (${paper.map(() => "?").join(", ")})` : "";
-    paper.push(...(await draw(db, `q.exam = ?${chosen}${not}`, [bank, ...sources, ...paper.map((q) => q.id)], wanted - paper.length)));
+    paper.push(...(await draw(db, `q.exam = ?${chosen}${not}`, [bank, ...paper.map((q) => q.id)], wanted - paper.length)));
   }
   return sampleRandom(paper, paper.length);
 };

@@ -9,8 +9,8 @@ describe("ladder tests", () => {
   let db: Db;
   const now = new Date("2026-12-23T06:00:00Z");
   let ids = 0;
-  const start = (plan: "free" | "paid", rung: number, sources: string[] = []) =>
-    startLadder(db, "u", plan, { exam: "main", rung, sources }, now, () => `t${(ids += 1)}`);
+  const start = (plan: "free" | "paid", rung: number, kind: "practice" | "pyq" = "practice") =>
+    startLadder(db, "u", plan, { exam: "main", rung, kind }, now, () => `t${(ids += 1)}`);
   // Answers `right` of the test's questions correctly, then submits it.
   const finish = async (attemptId: string, right: number) => {
     const questions = await attemptQuestions(db, attemptId);
@@ -66,7 +66,7 @@ describe("ladder tests", () => {
     expect(await start("free", 1)).toEqual({ status: 403, error: "daily_limit_reached" });
   });
 
-  it("says so when the chosen sources have no questions", async () => {
-    expect(await start("paid", 1, ["Enthusiast"])).toEqual({ status: 404, error: "no_questions" });
+  it("says so when there are no questions of that type", async () => {
+    expect(await start("paid", 1, "pyq")).toEqual({ status: 404, error: "no_questions" });
   });
 });

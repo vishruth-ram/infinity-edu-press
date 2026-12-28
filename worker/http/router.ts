@@ -1,7 +1,8 @@
+import type { Kind } from "../../shared/kinds";
 import type { Env } from "../env";
 import { d1Db } from "../db-d1";
 import type { Db } from "../db";
-import { attemptQuestions, chapterLevels, paperFor, poolFor, sourceGroups } from "../bank";
+import { attemptQuestions, chapterLevels, hasPyqs, paperFor, poolFor } from "../bank";
 import { ladderState, startLadder, LADDER } from "../services/ladder";
 import { studentReport } from "../services/progress";
 import { checkAvailable, parseProfile, profileFor, recommend, saveProfile, startCheck } from "../services/onboarding";
@@ -26,11 +27,8 @@ const fail = (error: { status: number; error: string }) => json({ error: error.e
 const safeNext = (value: string | null): string | null =>
   value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : null;
 
-// The sources the student ticked. Anything else in the request is ignored.
-const chosenSources = (body: unknown): string[] => {
-  const sources = (body as { sources?: unknown } | null)?.sources;
-  return Array.isArray(sources) ? sources.filter((s): s is string => typeof s === "string").slice(0, 10) : [];
-};
+// Practice questions unless the student asked for past papers.
+const chosenKind = (body: unknown): Kind => ((body as { kind?: unknown } | null)?.kind === "pyq" ? "pyq" : "practice");
 
 const chosenPicks = (value: unknown): TopicPick[] | null => {
   if (!Array.isArray(value) || value.length === 0 || value.length > CUSTOM.maxPicks) return null;
@@ -116,7 +114,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
 
   if (method === "GET" && path === "/api/progress") return json({ chapters: await progressFor(db, user.id) });
 
-  if (method === "GET" && path === "/api/sources") return json({ sources: await sourceGroups(db) });
+  if (method === "GET" && path === "/api/kinds") return json({ pyq: await hasPyqs(db) });
   if (method === "GET" && path === "/api/report") return json(await studentReport(db, user.id));
   if (method === "GET" && path === "/api/profile") {
     const profile = await profileFor(db, user.id);
@@ -147,7 +145,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     if (!picks || typeof count !== "number" || !Number.isFinite(count) || (level !== null && !(typeof level === "number" && Number.isInteger(level)))) {
       return json({ error: "bad_request" }, 400);
     }
-    const result = await customTest(db, user.id, plan, { picks, count, level, sources: chosenSources(body) }, now);
+    const result = await customTest(db, user.id, plan, { picks, count, level, kind: chosenKind(body) }, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
@@ -182,7 +180,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     if ((exam !== "main" && exam !== "advanced") || typeof rung !== "number" || !Number.isInteger(rung) || rung < 1 || rung > LADDER.rungs) {
       return json({ error: "bad_request" }, 400);
     }
-    const result = await startLadder(db, user.id, plan, { exam, rung, sources: chosenSources(body) }, now);
+    const result = await startLadder(db, user.id, plan, { exam, rung, kind: chosenKind(body) }, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
@@ -195,7 +193,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
     const levels = (await chapterLevels(db)).find((c) => c.chapter === body.chapter)?.levels;
     const unlocked = unlockedLevels(progress.find((p) => p.chapter === body.chapter)?.levels ?? {}, levels);
     if (body.level > unlocked) return json({ error: "level_locked" }, 403);
-    const result = await startPractice(db, await poolFor(db, body.chapter, body.level, chosenSources(body)), user.id, plan, body, today, Math.random, undefined, now);
+    const result = await startPractice(db, await poolFor(db, body.chapter, body.level, chosenKind(body)), user.id, plan, body, today, Math.random, undefined, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 
@@ -230,7 +228,7 @@ export const handleApi = async (request: Request, env: Env, now = new Date(), fe
   if (method === "POST" && path === "/api/mock/start") {
     const body = await readJson<{ exam: string }>(request);
     if (!body || !isExam(body.exam)) return json({ error: "bad_request" }, 400);
-    const result = await startMock(db, await paperFor(db, body.exam, chosenSources(body)), user.id, plan, body.exam, now);
+    const result = await startMock(db, await paperFor(db, body.exam, chosenKind(body)), user.id, plan, body.exam, now);
     return isServiceError(result) ? fail(result) : json(result);
   }
 

@@ -15,6 +15,7 @@ const db = httpDb({
 });
 const result = await syncBank(db, googleDrive(need("GOOGLE_SERVICE_ACCOUNT_JSON")), need("DRIVE_FOLDER_ID"), {
   allowBigRemoval: process.env.ALLOW_BIG_REMOVAL === "true",
+  rereadAll: process.env.REREAD_ALL === "true",
 });
 
 // Question numbers only: the log is visible to anyone who can see the repository's Actions.

@@ -24,14 +24,10 @@ export const picksFrom = (chapters: ChapterNode[], ticked: ReadonlySet<string>):
   });
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-export const questionsIn = (levels: Record<number, number>, allowed: (level: number) => boolean) =>
-  sum(Object.entries(levels).filter(([level]) => allowed(Number(level))).map(([, n]) => n));
-
-type Stats = { questions: number; answered: number; correct: number };
+type Stats = { answered: number; correct: number };
 const statsOf = (chapters: ChapterNode[]): Stats => {
   const topics = chapters.flatMap((c) => c.topics);
   return {
-    questions: sum(topics.map((t) => sum(Object.values(t.levels)))),
     answered: sum(topics.map((t) => t.answered)),
     correct: sum(topics.map((t) => t.correct)),
   };
@@ -94,7 +90,7 @@ const Node = ({ color, title, subtitle, open = false, onOpen, stats, tick, link 
       </button>
     </div>
     {stats && (
-      <dl className="grid grid-cols-3 divide-x divide-white/40 border-t border-white/40 text-center">
+      <dl className="grid grid-cols-2 divide-x divide-white/40 border-t border-white/40 text-center">
         {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1 py-1.5">
             <dt className="text-[0.65rem]">{label}</dt>
@@ -143,7 +139,7 @@ export const TopicTree = ({ chapters, ticked, onTicked }: { chapters: ChapterNod
   };
   const statsRow = (list: ChapterNode[]): [string, string | number][] => {
     const stats = statsOf(list);
-    return [["Questions", stats.questions], ["Accuracy", accuracy(stats)], ["Picked", pickedIn(list)]];
+    return [["Accuracy", accuracy(stats)], ["Picked", pickedIn(list)]];
   };
   const row = "flex flex-col gap-[var(--gap)] sm:flex-row sm:items-start";
 
@@ -210,7 +206,7 @@ export const TopicTree = ({ chapters, ticked, onTicked }: { chapters: ChapterNod
                     key={k}
                     color={DARK}
                     title={t.topic}
-                    subtitle={`${many(sum(Object.values(t.levels)), "question")} · ${accuracy(t)}`}
+                    subtitle={t.answered ? `Accuracy ${accuracy(t)}` : "Not tried yet"}
                     tick={{ state: stateOf([k]), onChange: () => toggle([k]) }}
                   />
                 );

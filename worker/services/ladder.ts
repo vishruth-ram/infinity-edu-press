@@ -1,5 +1,6 @@
+import type { Kind } from "../../shared/kinds";
 import type { PublicQuestion, Plan } from "../../shared/types";
-import { draw } from "../bank";
+import { draw, ofKind } from "../bank";
 import type { Db } from "../db";
 import { canAccessLevel, istDay, questionsLeftToday } from "../lib/entitlements";
 import { LEVELS_PER_CHAPTER, LEVEL_PASS_RATIO } from "../lib/levels";
@@ -32,13 +33,13 @@ export const ladderState = async (db: Db, userId: string): Promise<Record<Track,
   return { main: stateOf("main"), advanced: stateOf("advanced") };
 };
 
-export type LadderInput = { exam: Track; rung: number; sources: readonly string[] };
+export type LadderInput = { exam: Track; rung: number; kind: Kind };
 
 export const startLadder = async (
   db: Db,
   userId: string,
   plan: Plan,
-  { exam, rung, sources }: LadderInput,
+  { exam, rung, kind }: LadderInput,
   now: Date,
   newId: () => string = () => crypto.randomUUID(),
 ): Promise<{ attemptId: string; questions: PublicQuestion[]; durationMinutes: number } | ServiceError> => {
@@ -53,8 +54,7 @@ export const startLadder = async (
   // A test is all or nothing: half a test could not be passed.
   if (questionsLeftToday(plan, usage?.questions_served ?? 0) < LADDER.questions) return { status: 403, error: "daily_limit_reached" };
 
-  const chosen = sources.length ? ` AND q.source_group IN (${sources.map(() => "?").join(", ")})` : "";
-  const questions = await draw(db, `q.exam = ? AND q.level = ?${chosen}`, [exam, rung, ...sources], LADDER.questions);
+  const questions = await draw(db, `q.exam = ? AND q.level = ?${ofKind(kind)}`, [exam, rung], LADDER.questions);
   if (questions.length === 0) return { status: 404, error: "no_questions" };
 
   const attemptId = newId();

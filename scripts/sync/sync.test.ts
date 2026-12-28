@@ -93,6 +93,25 @@ describe("syncBank", () => {
     expect(await rows(db)).toHaveLength(2);
   });
 
+  it("keeps a PYQ volume apart from the practice volume of the same number", async () => {
+    put("a1", 1, "new", ["practice one"]);
+    fake.add("p1", "JEE_Main_Vol1_Maths_PYQ.docx", "new", docx(volumeFile("Chapter 1", ["past one"]), "2026-12-22T00:00:00Z"));
+    await sync();
+    expect(await db.all("SELECT text, source_group, volume FROM bank_questions ORDER BY text")).toEqual([
+      { text: "past one", source_group: "PYQ", volume: "JEE Main Vol 1 PYQ" },
+      { text: "practice one", source_group: "Practice", volume: "JEE Main Vol 1" },
+    ]);
+  });
+
+  it("reads unchanged volumes again when told to", async () => {
+    put("a1", 1, "new", ["one"]);
+    await sync();
+    fake.downloads.length = 0;
+    await syncBank(db, fake.drive, "root", { rereadAll: true });
+    expect(fake.downloads).toEqual(["a1"]);
+    expect(await activeTexts(db)).toEqual(["one"]);
+  });
+
   it("keeps the previous version when a new one reads badly or cannot be downloaded", async () => {
     const file = put("a", 1, "new", ["keep"]);
     await sync();
@@ -111,7 +130,7 @@ describe("syncBank", () => {
     expect(await activeTexts(db)).toEqual(["fixed"]);
   });
 
-  it("retires a volume that is gone everywhere, with its chapters and sources", async () => {
+  it("retires a volume that is gone everywhere, with its chapters and question types", async () => {
     put("a", 1, "new", ["stays"]);
     put("b", 2, "new", ["goes"]);
     await sync();
@@ -139,10 +158,10 @@ describe("syncBank", () => {
     expect(await db.first("SELECT exam, source, source_group, pick >= 0 AND pick < 1 AS ok FROM bank_questions")).toEqual({
       exam: "main",
       source: "Leader 2026 Test",
-      source_group: "Leader",
+      source_group: "Practice",
       ok: 1,
     });
-    expect(await db.all("SELECT source_group, questions FROM bank_sources")).toEqual([{ source_group: "Leader", questions: 2 }]);
+    expect(await db.all("SELECT source_group, questions FROM bank_sources")).toEqual([{ source_group: "Practice", questions: 2 }]);
   });
 
   it("refuses to remove many volumes at once unless told to", async () => {

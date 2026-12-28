@@ -4,7 +4,7 @@ import { FOLDER, type Drive, type DriveFile } from "./drive";
 
 export type VolumeFile = { file: DriveFile; volume: string; exam: "JEE Main" | "JEE Advanced" };
 
-const VOLUME = /^JEE[ _](Main|Advanced)[ _]Vol[ _]?(\d+)[ _]Maths[ _]Bank\.docx$/i;
+const VOLUME = /^JEE[ _](Main|Advanced)[ _]Vol[ _]?(\d+)[ _]Maths[ _](Bank|PYQ)\.docx$/i;
 
 export const selectVolumeFiles = async (drive: Drive, rootId: string): Promise<VolumeFile[]> => {
   const newest = new Map<string, VolumeFile>();
@@ -14,7 +14,8 @@ export const selectVolumeFiles = async (drive: Drive, rootId: string): Promise<V
       const match = file.name.match(VOLUME);
       if (file.mimeType === FOLDER || !match) continue;
       const exam = match[1].toLowerCase() === "main" ? "JEE Main" : "JEE Advanced";
-      const volume = `${exam} Vol ${match[2]}`;
+      // A PYQ volume sits beside the practice volume of the same number.
+      const volume = `${exam} Vol ${match[2]}${match[3].toUpperCase() === "PYQ" ? " PYQ" : ""}`;
       const current = newest.get(volume);
       if (!current || file.modifiedTime > current.file.modifiedTime) newest.set(volume, { file, volume, exam });
     }
