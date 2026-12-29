@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { describeChapter, type Track } from "../../shared/topics";
 import { AreaIcon, ErrorText } from "../components/ui";
 import { BuildTest } from "../components/BuildTest";
@@ -15,7 +15,7 @@ const StartHere = ({ state }: { state: ProfileState }) => {
       <section className="card flex flex-wrap items-center justify-between gap-4 border-brand">
         <div>
           <h2 className="text-xl font-extrabold">Find where to start</h2>
-          <p className="text-muted">Two minutes of questions, then three chapters picked for you.</p>
+          <p className="text-muted">Ten quick questions, then three chapters picked for you.</p>
         </div>
         <Link to="/start" className="btn btn-brand">Start</Link>
       </section>
@@ -64,11 +64,17 @@ export const Learn = ({ me }: { me: Me }) => {
   const [picked, setPicked] = useState<Exclude<Track, "both"> | null>(null);
   const [test, setTest] = useState<Started | null>(null);
   const navigate = useNavigate();
+  const area = useSearchParams()[0].get("area");
+  const ready = Boolean(chapters && (state || profileFailed));
+
+  useEffect(() => {
+    if (area && ready) document.getElementById("all-topics")?.scrollIntoView();
+  }, [area, ready]);
 
   if (test) return <TimedTest test={test} onDone={() => navigate(`/review/${test.attemptId}`)} />;
   if (failed) return <ErrorText>Could not load your chapters. Refresh to try again.</ErrorText>;
   if (!chapters || (!state && !profileFailed)) return <p className="text-muted">Loading your path…</p>;
-  if (state && !state.profile && chapters.length > 0 && !skippedOnboarding()) return <Navigate to="/start" replace />;
+  if (state && !state.profile && !area && chapters.length > 0 && !skippedOnboarding()) return <Navigate to="/start" replace />;
 
   const track = picked ?? (state?.profile?.track === "advanced" ? "advanced" : "main");
 
@@ -96,7 +102,7 @@ export const Learn = ({ me }: { me: Me }) => {
         {chapters.length === 0 ? (
           <p className="card">Questions are on the way.</p>
         ) : (
-          <BuildTest plan={me.plan} track={track} onStart={setTest} />
+          <BuildTest plan={me.plan} track={track} area={area} onStart={setTest} />
         )}
       </section>
     </div>
