@@ -113,8 +113,8 @@ const RowName = ({ color, children }: { color: string; children: ReactNode }) =>
 
 const many = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export const TopicTree = ({ chapters, ticked, onTicked }: { chapters: ChapterNode[]; ticked: ReadonlySet<string>; onTicked: (next: Set<string>) => void }) => {
-  const [areaId, setAreaId] = useState<AreaId | null>(null);
+export const TopicTree = ({ chapters, ticked, onTicked, initialArea }: { initialArea: string | null; chapters: ChapterNode[]; ticked: ReadonlySet<string>; onTicked: (next: Set<string>) => void }) => {
+  const [areaId, setAreaId] = useState<AreaId | null>(AREAS.find((a) => a.id === initialArea)?.id ?? null);
   const [chapterId, setChapterId] = useState<string | null>(null);
 
   const areas = AREAS.map((area) => ({ ...area, chapters: chapters.filter((c) => describeChapter(c.chapter).area === area.id) })).filter((a) => a.chapters.length);

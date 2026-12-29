@@ -8,7 +8,7 @@ import { FREE_MAX_LEVEL } from "../../worker/lib/entitlements";
 import type { NodeState } from "../components/Path";
 
 export type Chapter = ChapterInfo & { id: string; levels: number[]; unlocked: number; passed: number[] };
-export type ProfileState = { profile: Profile | null; recommendations: Recommendation[]; checkAvailable: boolean };
+export type ProfileState = { profile: Profile | null; recommendations: Recommendation[] };
 
 export const chapterPath = (id: string) => `/chapter/${encodeURIComponent(id)}`;
 export const practicePath = (id: string, level: number) => `/practice/${encodeURIComponent(id)}/${level}`;

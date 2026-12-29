@@ -1,5 +1,5 @@
 /* Landing page motion and the floating cards. Everything is switched off for reduced motion at the bottom. */
-html:has(.landing) { background: var(--color-frame); scroll-behavior: smooth; }
+html:has(.landing) { background: var(--color-frame); scroll-behavior: smooth; scroll-padding-top: 5rem; }
 body:has(.landing) { background: var(--color-frame); }
 
 @layer components {

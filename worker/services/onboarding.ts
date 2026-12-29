@@ -1,14 +1,10 @@
-import type { PublicQuestion } from "../../shared/types";
 import { AREAS, describeChapter, type AreaId, type Confidence, type Track } from "../../shared/topics";
-import { chapterLevels, draw, type ChapterLevels } from "../bank";
+import { chapterLevels, type ChapterLevels } from "../bank";
 import type { Db } from "../db";
-import { istDay } from "../lib/entitlements";
 import { unlockedLevels } from "../lib/levels";
-import { sampleRandom } from "../lib/sample";
-import { progressFor, recordServed, toPublic, type ServiceError } from "./practice";
+import { progressFor } from "./practice";
 import { chapterStats, type ChapterStats } from "./progress";
 
-export const CHECK = { questions: 10, minutes: 15, maxLevel: 2 };
 const RECOMMENDED = 3;
 const PER_AREA = 2;
 
@@ -46,9 +42,9 @@ const inTrack = (chapters: ChapterLevels[], track: Track): ChapterLevels[] => {
   return chosen.length ? chosen : chapters;
 };
 
-// How well a student is likely to do before answering anything, by what they said.
+// How well a student is likely to do before answering anything, by the starting quiz.
 const PRIOR: Record<Confidence, number> = { 1: 0.25, 2: 0.55, 3: 0.8 };
-const SAID: Record<Confidence, string> = { 1: "feels shaky", 2: "is only okay", 3: "is a strength to keep sharp" };
+const SAID: Record<Confidence, string> = { 1: "needs work", 2: "is going okay", 3: "is a strength to keep sharp" };
 const PRIOR_WEIGHT = 2; // the guess counts as this many answers
 
 const sum = (stats: ChapterStats[]) =>
@@ -71,7 +67,7 @@ export const rankChapters = (chapters: ChapterLevels[], profile: Profile, stats:
           ? `You got ${own.correct} of ${own.answered} right in ${title}.`
           : areaKnown && areaStats.correct / areaStats.answered < 0.7
             ? `Your ${areaTitle} answers: ${areaStats.correct} of ${areaStats.answered} right.`
-            : `You said ${areaTitle} ${SAID[said]}.`;
+            : `${areaTitle} ${SAID[said]}.`;
       return { chapter, levels, area, need, reason };
     })
     .sort((a, b) => b.need - a.need || a.chapter.localeCompare(b.chapter));
@@ -92,49 +88,3 @@ export const recommend = async (db: Db, userId: string, profile: Profile): Promi
   return picked;
 };
 
-export const checkAvailable = async (db: Db, userId: string, now: Date): Promise<boolean> => {
-  const last = await db.first<{ started_at: string }>(
-    "SELECT started_at FROM attempts WHERE user_id = ? AND exam = 'check' ORDER BY started_at DESC LIMIT 1",
-    [userId],
-  );
-  return !last || istDay(new Date(last.started_at)) !== istDay(now);
-};
-
-// One easy question at a time from different areas in turn, so the check covers as much as it can.
-export const startCheck = async (
-  db: Db,
-  userId: string,
-  track: Track,
-  now: Date,
-  newId: () => string = () => crypto.randomUUID(),
-): Promise<{ attemptId: string; questions: PublicQuestion[]; durationMinutes: number } | ServiceError> => {
-  if (!(await checkAvailable(db, userId, now))) return { status: 403, error: "check_done_today" };
-
-  const chapters = inTrack(await chapterLevels(db), track);
-  const byArea = AREAS.map(({ id }) => {
-    const found = chapters.filter((c) => describeChapter(c.chapter).area === id);
-    return sampleRandom(found, found.length);
-  }).filter((list) => list.length > 0);
-  const inTurn: string[] = [];
-  for (let i = 0; inTurn.length < chapters.length; i += 1) {
-    for (const list of byArea) if (list[i]) inTurn.push(list[i].chapter);
-  }
-
-  const picked: Awaited<ReturnType<typeof draw>> = [];
-  for (let i = 0; i < inTurn.length && picked.length < CHECK.questions; i += 1) {
-    // With fewer than ten chapters, each gives several in one go.
-    const each = Math.ceil((CHECK.questions - picked.length) / Math.min(inTurn.length - i, CHECK.questions - picked.length));
-    picked.push(...(await draw(db, "q.chapter = ? AND q.level <= ?", [inTurn[i], CHECK.maxLevel], each)));
-  }
-  const questions = picked.slice(0, CHECK.questions);
-  if (questions.length === 0) return { status: 404, error: "no_questions" };
-
-  const attemptId = newId();
-  await db.run("INSERT INTO attempts (id, user_id, kind, exam, started_at) VALUES (?, ?, 'mock', 'check', ?)", [
-    attemptId,
-    userId,
-    now.toISOString(),
-  ]);
-  await recordServed(db, attemptId, questions);
-  return { attemptId, questions: questions.map((q) => toPublic(q)), durationMinutes: CHECK.minutes };
-};

@@ -19,7 +19,7 @@ const PROBLEMS: Record<string, string> = {
 };
 
 // The tree, and the test made from whatever is ticked in it.
-export const BuildTest = ({ plan, track, onStart }: { plan: "free" | "paid"; track: "main" | "advanced"; onStart: (test: Started) => void }) => {
+export const BuildTest = ({ plan, track, area, onStart }: { plan: "free" | "paid"; track: "main" | "advanced"; area: string | null; onStart: (test: Started) => void }) => {
   const [chapters, setChapters] = useState<ChapterNode[] | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [count, setCount] = useState(10);
@@ -54,7 +54,7 @@ export const BuildTest = ({ plan, track, onStart }: { plan: "free" | "paid"; tra
 
   return (
     <div className="space-y-4">
-      <TopicTree chapters={shown} ticked={ticked} onTicked={setTicked} />
+      <TopicTree chapters={shown} ticked={ticked} onTicked={setTicked} initialArea={area} />
       <section aria-label="Your test" className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xl font-extrabold">Your test</h3>
